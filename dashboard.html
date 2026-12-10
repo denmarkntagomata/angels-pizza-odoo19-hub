@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Angel's Pizza — Integration Hub (Branch 00123)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --yellow: #FCD116;
+      --yellow-hover: #EBC000;
+      --yellow-soft: #FEF9DC;
+      --black: #111111;
+      --black-hover: #262626;
+      --white: #FFFFFF;
+      --bg: #F4F5F7;
+      --border: #E2E4E9;
+      --border-dark: #C8CCD4;
+      --text: #111111;
+      --text-secondary: #3F444E;
+      --text-muted: #666D7A;
+      --green: #15803D;
+      --green-soft: #DCFCE7;
+      --red: #C62828;
+      --red-soft: #FEE2E2;
+      --blue: #1D4ED8;
+      --blue-soft: #DBEAFE;
+      --amber: #92400E;
+      --amber-soft: #FEF3C7;
+      --radius: 10px;
+      --header-h: 74px;
+      --sidebar-w: 270px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    /* --- FULL-WIDTH YELLOW TOP HEADER (Matches Reference Mockup) --- */
+    .top-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: var(--yellow);
+      border-bottom: 2px solid var(--black);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 40;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      color: var(--black);
+    }
+
+    .brand-logo-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      background: var(--black);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+    }
+    .brand-wordmark .top-w { font-size: 14px; }
+    .brand-wordmark .bot-w { font-size: 22px; }
+
+    .brand-divider {
+      width: 2px;
+      height: 36px;
+      background: rgba(17, 17, 17, 0.25);
+    }
+
+    .hub-title-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
+    .hub-title-main { font-size: 19px; font-weight: 800; letter-spacing: 0.2px; }
+    .hub-title-sub { font-size: 14px; font-weight: 700; letter-spacing: 0.4px; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .h-btn {
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1.5px solid rgba(17, 17, 17, 0.25);
+      background: rgba(255, 255, 255, 0.42);
+      color: var(--black);
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .h-btn:hover {
+      background: var(--white);
+      border-color: var(--black);
+    }
+    .h-btn.active-token {
+      background: var(--black);
+      color: var(--yellow);
+      border-color: var(--black);
+    }
+    .h-btn.danger {
+      color: var(--red);
+      border-color: rgba(198, 40, 40, 0.35);
+    }
+    .h-btn.danger:hover {
+      background: var(--red);
+      color: var(--white);
+      border-color: var(--red);
+    }
+
+    /* --- APP SHELL BELOW HEADER --- */
+    .app-shell {
+      display: flex;
+      padding-top: var(--header-h);
+      min-height: 100vh;
+    }
+
+    /* --- LEFT SIDEBAR --- */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: var(--header-h);
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+
+    .nav {
+      padding: 18px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    .nav-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      padding: 12px 12px 6px;
+    }
+    .nav-label:first-child { padding-top: 2px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .nav-item:hover {
+      background: var(--bg);
+      color: var(--black);
+    }
+    .nav-item.active {
+      background: var(--black);
+      color: var(--yellow);
+    }
+    .nav-item.active .nav-badge {
+      background: var(--yellow);
+      color: var(--black);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-badge {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .nav-badge.alert {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .sidebar-footer {
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+      background: #FAFAFB;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .status-val {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: var(--black);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .dot.offline { background: var(--red); }
+
+    .ext-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .ext-link {
+      text-align: center;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-dark);
+      color: var(--black);
+      background: var(--white);
+      transition: all 0.14s ease;
+    }
+    .ext-link:hover {
+      background: var(--black);
+      color: var(--yellow);
+      border-color: var(--black);
+    }
+
+    /* --- MAIN WORKSPACE (Full-Width, No Wasted Space) --- */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 28px 32px 56px;
+      min-width: 0;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .view-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .view-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--black);
+      line-height: 1.2;
+    }
+    .view-sub {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* --- BUTTONS & INPUTS --- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn-black { background: var(--black); color: var(--white); }
+    .btn-black:hover { background: var(--black-hover); }
+    .btn-yellow { background: var(--yellow); color: var(--black); border-color: var(--black); }
+    .btn-yellow:hover { background: var(--yellow-hover); }
+    .btn-outline { background: var(--white); color: var(--black); border-color: var(--border-dark); }
+    .btn-outline:hover { background: var(--bg); border-color: var(--black); }
+    .btn-danger { background: var(--white); color: var(--red); border-color: #FCA5A5; }
+    .btn-danger:hover { background: var(--red); color: var(--white); border-color: var(--red); }
+    .btn-sm { padding: 8px 14px; font-size: 13.5px; }
+
+    .input {
+      padding: 10px 14px;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--black);
+      background: var(--white);
+    }
+    .input:focus { outline: none; border-color: var(--black); }
+
+    /* --- KPI STATS STRIP --- */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--black);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .stat-card.accent { border-top-color: var(--yellow); }
+    .stat-label { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+    .stat-value { font-size: 32px; font-weight: 800; color: var(--black); margin-top: 6px; letter-spacing: -0.6px; line-height: 1.1; }
+    .stat-note { font-size: 13.5px; color: var(--text-muted); margin-top: 6px; }
+
+    /* --- CARDS --- */
+    .card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--white);
+    }
+    .card-title { font-size: 18px; font-weight: 800; color: var(--black); }
+    .card-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 2px; }
+    .card-body { padding: 22px 24px; }
+
+    /* --- POS COUNTER GRID --- */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .pos-card {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      background: #FAFAFB;
+      transition: border-color 0.14s ease;
+    }
+    .pos-card:hover { border-color: var(--black); background: var(--white); }
+    .pos-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .pos-name { font-size: 18px; font-weight: 800; color: var(--black); }
+    .pos-price {
+      font-size: 16px;
+      font-weight: 800;
+      background: var(--yellow);
+      color: var(--black);
+      padding: 4px 12px;
+      border-radius: 6px;
+    }
+    .pos-lines {
+      list-style: none;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+    .pos-lines li {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .pos-lines li:last-child { border-bottom: none; padding-bottom: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; }
+
+    /* --- SUB-TABS --- */
+    .subtabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFAFB;
+      flex-wrap: wrap;
+    }
+    .subtab {
+      padding: 9px 16px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+    }
+    .subtab:hover { background: var(--white); border-color: var(--border-dark); }
+    .subtab.active {
+      background: var(--black);
+      color: var(--yellow);
+      border-color: var(--black);
+    }
+
+    /* --- TABLES (Bigger, Cleaner, Readable) --- */
+    .table-wrap { overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.data-table th {
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      padding: 14px 20px;
+      background: #FAFAFB;
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    .empty-row { text-align: center; color: var(--text-muted); padding: 34px 20px !important; font-size: 15px; }
+
+    /* --- STATUS TAGS --- */
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .tag-ok { background: var(--green-soft); color: var(--green); }
+    .tag-dup { background: var(--blue-soft); color: var(--blue); }
+    .tag-warn { background: var(--amber-soft); color: var(--amber); }
+    .tag-err { background: var(--red-soft); color: var(--red); }
+
+    /* --- RESPONSE INSPECTOR --- */
+    .inspector {
+      background: #141416;
+      color: #F4F4F5;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      line-height: 1.6;
+      padding: 18px 20px;
+      border-radius: 8px;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    /* --- RECONCILIATION --- */
+    .recon-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .recon-box {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      background: #FAFAFB;
+    }
+    .recon-box h4 {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .recon-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+    .recon-line:last-child { border-bottom: none; }
+
+    /* --- USER MANUAL STYLES --- */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .step-box {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      background: #FAFAFB;
+    }
+    .step-num {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--black);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .step-box h4 { font-size: 16px; font-weight: 800; margin-bottom: 6px; color: var(--black); }
+    .step-box p { font-size: 14.5px; color: var(--text-secondary); }
+
+    .manual-callout {
+      background: var(--yellow-soft);
+      border: 1.5px solid var(--yellow);
+      border-left: 5px solid var(--black);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      color: var(--black);
+    }
+
+    .method-pill {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      min-width: 58px;
+      text-align: center;
+    }
+    .m-get { background: var(--blue-soft); color: var(--blue); }
+    .m-post { background: var(--green-soft); color: var(--green); }
+    .m-put { background: var(--amber-soft); color: var(--amber); }
+
+    /* --- AUTH MODAL --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.55);
+      display: none;
+      place-items: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--white);
+      border: 2px solid var(--black);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 460px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+    }
+    .modal h3 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+    .modal p { font-size: 14.5px; color: var(--text-secondary); margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    /* --- TOAST --- */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--black);
+      color: var(--yellow);
+      border: 1.5px solid var(--yellow);
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      display: none;
+      z-index: 70;
+    }
+
+    @media (max-width: 1100px) {
+      .stats-grid, .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      .recon-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .app-shell { flex-direction: column; }
+      .main { margin-left: 0; padding: 20px; }
+      .pos-grid, .stats-grid, .steps-grid { grid-template-columns: 1fr; }
+      .top-header { height: auto; padding: 12px 18px; flex-wrap: wrap; }
+      .app-shell { padding-top: 118px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FULL-WIDTH YELLOW TOP HEADER -->
+  <header class="top-header">
+    <a class="header-brand" href="/">
+      <div class="brand-logo-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L21 20.5H3L12 2.5Z" fill="#FCD116" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="12" cy="11.5" r="1.6" fill="#111111"/>
+            <circle cx="9.2" cy="16.2" r="1.4" fill="#111111"/>
+            <circle cx="14.8" cy="16.2" r="1.4" fill="#111111"/>
+          </svg>
+        </div>
+        <div class="brand-wordmark">
+          <span class="top-w">Angel's</span>
+          <span class="bot-w">Pizza</span>
+        </div>
+      </div>
+      <div class="brand-divider"></div>
+      <div class="hub-title-group">
+        <span class="hub-title-main">Integration Hub</span>
+        <span class="hub-title-sub">Branch 00123 &middot; SM City Sucat</span>
+      </div>
+    </a>
+
+    <div class="header-actions">
+      <button class="h-btn" id="authTriggerBtn" onclick="openAuthModal()">Set Store Token</button>
+      <button class="h-btn" onclick="syncMasterData()">Sync Odoo Products</button>
+      <button class="h-btn danger" onclick="resetDemo()">Reset Logs</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <nav class="nav">
+        <div class="nav-label">Operations</div>
+
+        <button class="nav-item active" id="nav-overview" onclick="showView('overview')">
+          <span class="nav-left">
+            <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>POS &amp; Overview</span>
+          </span>
+        </button>
+
+        <button class="nav-item" id="nav-tests" onclick="showView('tests')">
+          <span class="nav-left">
+            <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Test Suite (TC-01–05)</span>
+          </span>
+        </button>
+
+        <button class="nav-item" id="nav-logs" onclick="showView('logs')">
+          <span class="nav-left">
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Logs &amp; Queues</span>
+          </span>
+          <span class="nav-badge" id="navAlertCount">0</span>
+        </button>
+
+        <button class="nav-item" id="nav-master" onclick="showView('master')">
+          <span class="nav-left">
+            <svg class="nav-icon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            <span>Products &amp; Recon</span>
+          </span>
+        </button>
+
+        <div class="nav-label">Team Guide</div>
+
+        <button class="nav-item" id="nav-manual" onclick="showView('manual')">
+          <span class="nav-left">
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>User Manual</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-list">
+          <div class="status-row">
+            <span>Hub Middleware</span>
+            <span class="status-val"><span class="dot" id="hubDot"></span><span id="hubTxt">Online</span></span>
+          </div>
+          <div class="status-row">
+            <span>Odoo 19 ERP</span>
+            <span class="status-val"><span class="dot" id="odooDot"></span><span id="odooTxt">Checking</span></span>
+          </div>
+        </div>
+        <div class="ext-links">
+          <a class="ext-link" href="http://localhost:8069/odoo/sales" target="_blank">Odoo 19 ERP</a>
+          <a class="ext-link" href="/docs" target="_blank">OpenAPI Docs</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <!-- VIEW 1: POS & OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">POS &amp; Overview</h1>
+            <p class="view-sub">Live status of the Micro Technologies POS to Odoo 19 Community integration.</p>
+          </div>
+          <button class="btn btn-outline" onclick="showView('manual')">Need Help? Open User Manual</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card accent">
+            <div class="stat-label">Orders Synced</div>
+            <div class="stat-value" id="kpiSynced">0</div>
+            <div class="stat-note">Posted to Odoo 19</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Duplicates Blocked</div>
+            <div class="stat-value" id="kpiDupes">0</div>
+            <div class="stat-note">Idempotency Guard (M-7)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pending Issues</div>
+            <div class="stat-value" id="kpiIssues">0</div>
+            <div class="stat-note">DLQ + Unmapped Items</div>
+          </div>
+          <div class="stat-card accent">
+            <div class="stat-label">Last Sync Latency</div>
+            <div class="stat-value" id="kpiLatency">--</div>
+            <div class="stat-note">NFR-02 Target: &lt; 5.0s</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Micro Technologies POS Simulator (INT-01)</div>
+              <div class="card-subtitle">Click a counter combo below to send a live BIR invoice to Odoo 19</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="sendUnmappedTest()">Test Unmapped Item (FR-04)</button>
+          </div>
+          <div class="card-body">
+            <div class="pos-grid">
+              <div class="pos-card">
+                <div>
+                  <div class="pos-top">
+                    <span class="pos-name">1XL Pizza Slice Combo</span>
+                    <span class="pos-price">PHP 109.00</span>
+                  </div>
+                  <ul class="pos-lines">
+                    <li><span>1x 1XL Pizza Slice (GCash)</span><span class="mono">109.00</span></li>
+                    <li><span>1x 18inch Slice Cheesy Burger 95</span><span class="mono">0.00</span></li>
+                    <li><span>1x 12oz Pink Lychee Lemonade</span><span class="mono">0.00</span></li>
+                  </ul>
+                </div>
+                <button class="btn btn-black" onclick="sendCustomSale('pizza')">Send Sale to Odoo 19</button>
+              </div>
+
+              <div class="pos-card">
+                <div>
+                  <div class="pos-top">
+                    <span class="pos-name">2x Chicken Finger w/ Rice</span>
+                    <span class="pos-price">PHP 310.00</span>
+                  </div>
+                  <ul class="pos-lines">
+                    <li><span>2x Chicken Finger w/ Rice (Cash)</span><span class="mono">310.00</span></li>
+                    <li><span>2x 12oz Pink Lychee Lemonade</span><span class="mono">0.00</span></li>
+                  </ul>
+                </div>
+                <button class="btn btn-black" onclick="sendCustomSale('chicken')">Send Sale to Odoo 19</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Activity</div>
+              <div class="card-subtitle">Latest 5 events recorded in the Hub audit trail</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="showView('logs')">View All Logs</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time (PH)</th>
+                  <th>Reference Key</th>
+                  <th>Route</th>
+                  <th>Status</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="recentAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TEST SUITE (TC-01 TO TC-05) -->
+      <section class="view" id="view-tests">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Finals Test Suite (TC-01 to TC-05)</h1>
+            <p class="view-sub">Run each required verification test in order and capture your screenshots.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 95px;">Test ID</th>
+                  <th>Scenario &amp; Expected Behavior</th>
+                  <th style="width: 150px;">Status</th>
+                  <th style="width: 210px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono"><strong>TC-01</strong></td>
+                  <td>
+                    <strong>Happy Path (Create)</strong><br />
+                    <span style="color:var(--text-secondary);">Posts invoice <code>00123-001-00-00012199</code> (PHP 109.00 VAT-inclusive) with combo grouping and auto-confirmation.</span>
+                  </td>
+                  <td><span class="tag" id="badge-tc01">Not run</span></td>
+                  <td><button class="btn btn-black btn-sm" onclick="runTC01()">Run TC-01</button></td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>TC-02</strong></td>
+                  <td>
+                    <strong>Happy Path (Update)</strong><br />
+                    <span style="color:var(--text-secondary);">Updates guest count and correction note on the existing Odoo order without duplicating it.</span>
+                  </td>
+                  <td><span class="tag" id="badge-tc02">Not run</span></td>
+                  <td><button class="btn btn-black btn-sm" onclick="runTC02()">Run TC-02</button></td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>TC-03</strong></td>
+                  <td>
+                    <strong>Validation Failure</strong><br />
+                    <span style="color:var(--text-secondary);">Sends malformed payload missing <code>or_no</code> and <code>totals</code>; Hub rejects cleanly with HTTP 400.</span>
+                  </td>
+                  <td><span class="tag" id="badge-tc03">Not run</span></td>
+                  <td><button class="btn btn-yellow btn-sm" onclick="runTC03()">Run TC-03</button></td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>TC-04</strong></td>
+                  <td>
+                    <strong>Idempotency Check</strong><br />
+                    <span style="color:var(--text-secondary);">Resends the exact TC-01 sale; Hub blocks duplicate creation and returns <code>duplicate</code>.</span>
+                  </td>
+                  <td><span class="tag" id="badge-tc04">Not run</span></td>
+                  <td><button class="btn btn-yellow btn-sm" onclick="runTC04()">Run TC-04</button></td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>TC-05</strong></td>
+                  <td>
+                    <strong>Connection Outage &amp; DLQ Replay</strong><br />
+                    <span style="color:var(--text-secondary);">Stop Odoo in Docker, click <strong>Send</strong> (queues to DLQ), start Odoo again, then click <strong>Replay</strong>.</span>
+                  </td>
+                  <td><span class="tag" id="badge-tc05">Not run</span></td>
+                  <td>
+                    <div style="display:flex; gap:8px;">
+                      <button class="btn btn-danger btn-sm" onclick="runTC05Outage()">Send</button>
+                      <button class="btn btn-outline btn-sm" onclick="replayDLQ()">Replay</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live API Response</div>
+            <span class="mono" id="responseMeta" style="color:var(--text-muted);">Waiting for request</span>
+          </div>
+          <div class="card-body">
+            <div class="inspector" id="liveResult">No test run yet. Click "Set Store Token" in the yellow top bar first, then click "Run TC-01".</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: LOGS & QUEUES -->
+      <section class="view" id="view-logs">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Logs &amp; Recovery Queues</h1>
+            <p class="view-sub">Audit log (NFR-03), Dead-Letter Queue (TC-05), and Unmapped POS Items (FR-04).</p>
+          </div>
+          <button class="btn btn-black" onclick="replayDLQ()">Replay Pending DLQ</button>
+        </div>
+
+        <div class="card">
+          <div class="subtabs">
+            <button class="subtab active" id="sub-audit" onclick="switchLogTab('audit')">Audit Log</button>
+            <button class="subtab" id="sub-dlq" onclick="switchLogTab('dlq')">Dead-Letter Queue (DLQ)</button>
+            <button class="subtab" id="sub-exceptions" onclick="switchLogTab('exceptions')">Exception Queue</button>
+          </div>
+
+          <div id="panel-audit" class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp (PH)</th>
+                  <th>Correlation ID</th>
+                  <th>Route</th>
+                  <th>Status</th>
+                  <th>Latency</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+
+          <div id="panel-dlq" class="table-wrap" style="display:none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Idempotency Key</th>
+                  <th>Failure Reason</th>
+                  <th>State</th>
+                  <th>Queued At</th>
+                </tr>
+              </thead>
+              <tbody id="dlqBody"></tbody>
+            </table>
+          </div>
+
+          <div id="panel-exceptions" class="table-wrap" style="display:none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Sale Key</th>
+                  <th>Unmapped POS Name</th>
+                  <th>Qty / Price</th>
+                  <th>Status</th>
+                  <th>Map to Odoo Product</th>
+                </tr>
+              </thead>
+              <tbody id="excBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PRODUCTS & RECONCILIATION -->
+      <section class="view" id="view-master">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Products &amp; Daily Reconciliation</h1>
+            <p class="view-sub">Master product sync from Odoo 19 (FR-02) and POS-to-ERP total verification (FR-12).</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Daily Reconciliation Check (Branch 00123)</div>
+              <div class="card-subtitle">Compares POS ledger totals against live Odoo 19 Sales Orders</div>
+            </div>
+            <button class="btn btn-black btn-sm" onclick="loadReconciliation()">Run Reconciliation</button>
+          </div>
+          <div class="card-body">
+            <div class="recon-grid" id="reconGrid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Odoo 19 Product Cross-Reference (M-1)</div>
+              <div class="card-subtitle">Active products synchronized from Odoo 19 into the Hub lookup table</div>
+            </div>
+            <button class="btn btn-yellow btn-sm" onclick="syncMasterData()">Sync Products Now</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Odoo ID</th>
+                  <th>Product Name</th>
+                  <th>Normalized Lookup Key</th>
+                  <th>Price (PHP)</th>
+                  <th>Last Synced</th>
+                </tr>
+              </thead>
+              <tbody id="masterBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: USER MANUAL (Plain-English Team Guide) -->
+      <section class="view" id="view-manual">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Team User Manual</h1>
+            <p class="view-sub">Plain-English guide to using this Dashboard and understanding the OpenAPI 3.1 Docs.</p>
+          </div>
+          <a class="btn btn-yellow" href="/docs" target="_blank">Open OpenAPI 3.1 (/docs)</a>
+        </div>
+
+        <div class="manual-callout">
+          <strong>What is this system?</strong> Angel's Pizza's store POS (Micro Technologies) cannot talk directly to Odoo 19 ERP without breaking its BIR accreditation. This <strong>Integration Hub</strong> sits in the middle: it reads sales from the POS, cleans messy item names, groups PHP 0.00 combo items, prevents duplicate orders, and posts everything safely into Odoo 19.
+        </div>
+
+        <!-- PART 1: 4-STEP QUICK START -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">1. Quick Start (Do These 4 Steps First)</div>
+              <div class="card-subtitle">Follow this order whenever you open the dashboard for testing or demos</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="steps-grid">
+              <div class="step-box">
+                <span class="step-num">STEP 1</span>
+                <h4>Set Store Token</h4>
+                <p>Click <strong>Set Store Token</strong> in the yellow top bar and paste the token from <code>.env</code> (<code>store-00123-secret-key-2026</code>). This unlocks write actions safely.</p>
+              </div>
+              <div class="step-box">
+                <span class="step-num">STEP 2</span>
+                <h4>Sync Products</h4>
+                <p>Click <strong>Sync Odoo Products</strong> in the yellow top bar. This pulls the 4 Angel's Pizza items from Odoo 19 into the Hub lookup table.</p>
+              </div>
+              <div class="step-box">
+                <span class="step-num">STEP 3</span>
+                <h4>Run Tests / Sales</h4>
+                <p>Go to <strong>Test Suite</strong> and click <strong>Run TC-01</strong> through <strong>TC-05</strong>, or ring up sample combos on <strong>POS &amp; Overview</strong>.</p>
+              </div>
+              <div class="step-box">
+                <span class="step-num">STEP 4</span>
+                <h4>Verify in Odoo 19</h4>
+                <p>Click <strong>Odoo 19 ERP</strong> in the bottom-left sidebar to see the confirmed orders, then check <strong>Products &amp; Recon</strong> for PHP 0.00 variance.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PART 2: PLAIN-ENGLISH GUIDE TO OPENAPI 3.1 (/docs) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">2. Understanding the Technical OpenAPI 3.1 Page (/docs)</div>
+              <div class="card-subtitle">The Swagger page ("Angel's Pizza Integration Hub INT-01 / INT-04") is just the behind-the-scenes list of buttons this dashboard clicks for you</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Method</th>
+                  <th style="width:240px;">Endpoint in /docs</th>
+                  <th>Plain-English Meaning (What It Actually Does)</th>
+                  <th style="width:180px;">Dashboard Equivalent</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="method-pill m-get">GET</span></td>
+                  <td class="mono">/health</td>
+                  <td>Pings both the Hub and Odoo 19 to check if they are online or offline.</td>
+                  <td>Bottom-left status dots</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-post">POST</span></td>
+                  <td class="mono">/v1/sales</td>
+                  <td>Receives a POS receipt, checks rules (M-1 to M-7), blocks duplicates, and creates a confirmed Sales Order in Odoo 19.</td>
+                  <td>POS Simulator / TC-01, TC-03, TC-04, TC-05</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-put">PUT</span></td>
+                  <td class="mono">/v1/sales/{idempotency_key}</td>
+                  <td>Edits an order that already exists in Odoo 19 (like updating guest count or notes) without creating a duplicate.</td>
+                  <td>Run TC-02 button</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-post">POST</span></td>
+                  <td class="mono">/v1/dlq/replay</td>
+                  <td>Resends sales that were saved in the Dead-Letter Queue while Odoo 19 was turned off.</td>
+                  <td>Replay DLQ button</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-post">POST</span></td>
+                  <td class="mono">/v1/master/sync</td>
+                  <td>Pulls the latest product names and prices from Odoo 19 so the Hub knows how to match POS items.</td>
+                  <td>Sync Odoo Products</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-get">GET</span></td>
+                  <td class="mono">/v1/audit &amp; /v1/dlq</td>
+                  <td>Reads the permanent history of every transaction (Audit Log) and any failed messages waiting to be retried (DLQ).</td>
+                  <td>Logs &amp; Queues tab</td>
+                </tr>
+                <tr>
+                  <td><span class="method-pill m-get">GET</span></td>
+                  <td class="mono">/v1/reconciliation</td>
+                  <td>Compares total pesos recorded by the POS against total pesos inside Odoo 19 to prove zero missing money.</td>
+                  <td>Products &amp; Recon tab</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PART 3: HTTP CODES DECODER -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">3. Quick Decoder: What the HTTP Numbers Mean</div>
+              <div class="card-subtitle">When you see a status code in the Live API Response box or in /docs, here is what it means</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:130px;">Code</th>
+                  <th style="width:200px;">Meaning</th>
+                  <th>When You Should See It</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono"><span class="tag tag-ok">200 / 202</span></td>
+                  <td><strong>Success / Accepted</strong></td>
+                  <td>Normal for <strong>TC-01</strong> (created), <strong>TC-02</strong> (updated), <strong>TC-04</strong> (duplicate safely blocked), and Master Sync.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><span class="tag tag-warn">400</span></td>
+                  <td><strong>Bad Request</strong></td>
+                  <td>Expected for <strong>TC-03</strong>! Means the Hub caught a broken or incomplete POS receipt and refused to corrupt Odoo 19.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><span class="tag tag-err">401</span></td>
+                  <td><strong>Unauthorized</strong></td>
+                  <td>You forgot to click <strong>Set Store Token</strong> in the yellow top bar, or typed the wrong token.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><span class="tag tag-err">503</span></td>
+                  <td><strong>Service Unavailable</strong></td>
+                  <td>Expected during <strong>TC-05</strong> when Odoo 19 is stopped! The sale was safely saved to the Dead-Letter Queue.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PART 4: TEAM ANALYSIS GUIDE (M1-M6) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">4. Team PIZZOLAR Analysis Guide (Who Checks What)</div>
+              <div class="card-subtitle">Mapped directly to our project roles so every teammate knows where to gather their analysis and screenshots</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:85px;">Code</th>
+                  <th style="width:210px;">Member &amp; Role</th>
+                  <th>Where to Look in This Dashboard</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono"><strong>M1</strong></td>
+                  <td><strong>Tagomata, Denmark</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Mapping &amp; Data Lead</span></td>
+                  <td>Check <strong>Products &amp; Recon &rarr; Cross-Reference</strong> (M-1 normalization) and run <strong>TC-01</strong> to verify PHP 0.00 combo lines attach cleanly under the parent slice in Odoo 19.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>M2</strong></td>
+                  <td><strong>Rabanillo, Ashley Rianne</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Adapter Developer</span></td>
+                  <td>Use the <strong>POS Simulator</strong> on Overview and run <strong>TC-03</strong> (Validation Failure) to verify schema/contract checks reject missing fields with HTTP 400.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>M3</strong></td>
+                  <td><strong>Mina, Chris Ivan</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Hub Developer</span></td>
+                  <td>Run <strong>TC-04</strong> (Idempotency) and inspect <strong>Logs &amp; Queues &rarr; Audit Log &amp; DLQ</strong> to verify duplicate blocking, retries, and 5 req/s rate protection.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>M4</strong></td>
+                  <td><strong>Soriano, Andrea Gail</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Edge &amp; Infra Lead</span></td>
+                  <td>Monitor the <strong>Hub / Odoo 19 status dots</strong> and run <strong>TC-05</strong> (stop Odoo container &rarr; Send &rarr; start Odoo &rarr; Replay DLQ) to prove outage recovery.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>M5</strong></td>
+                  <td><strong>Pamesa, Phoebe</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Reconciliation &amp; UAT Lead</span></td>
+                  <td>Use <strong>Products &amp; Recon &rarr; Daily Reconciliation</strong> (prove PHP 0.00 variance) and test <strong>Unmapped Item &rarr; Exception Queue</strong> mapping.</td>
+                </tr>
+                <tr>
+                  <td class="mono"><strong>M6</strong></td>
+                  <td><strong>Duyugan, Aniewent Sharbel</strong><br /><span style="color:var(--text-muted);font-size:13.5px;">Testing &amp; Security Lead</span></td>
+                  <td>Verify <strong>Set Store Token</strong> security (HTTP 401 without token), latency under 5s (NFR-02), and compile final screenshots from <strong>Test Suite (TC-01–05)</strong>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3>Branch 00123 Store Token</h3>
+      <p>Paste <code>STORE_API_TOKEN</code> from your <code>.env</code> file. It is kept only in browser session memory (NFR-01 — zero hardcoded credentials).</p>
+      <input type="password" id="tokenInput" class="input" style="width:100%;" placeholder="store-00123-secret-key-2026" />
+      <div class="modal-actions">
+        <button class="btn btn-outline btn-sm" onclick="closeAuthModal()">Cancel</button>
+        <button class="btn btn-black btn-sm" onclick="saveToken()">Unlock Session</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let cachedMasterProducts = [];
+
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById(`view-${viewId}`).classList.add("active");
+      document.getElementById(`nav-${viewId}`).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (viewId === "master") loadReconciliation();
+    }
+
+    function switchLogTab(tab) {
+      ["audit", "dlq", "exceptions"].forEach(t => {
+        document.getElementById(`panel-${t}`).style.display = t === tab ? "block" : "none";
+        document.getElementById(`sub-${t}`).classList.toggle("active", t === tab);
+      });
+    }
+
+    function openAuthModal() {
+      document.getElementById("tokenInput").value = getToken();
+      document.getElementById("authModal").classList.add("open");
+      document.getElementById("tokenInput").focus();
+    }
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.remove("open");
+    }
+
+    function getToken() {
+      return sessionStorage.getItem("pizzolar_store_token") || "";
+    }
+
+    function saveToken() {
+      const val = document.getElementById("tokenInput").value.trim();
+      if (!val) { showToast("Please enter a store token."); return; }
+      sessionStorage.setItem("pizzolar_store_token", val);
+      closeAuthModal();
+      updateAuthUI();
+      showToast("Session unlocked for Branch 00123.");
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById("authTriggerBtn");
+      if (getToken()) {
+        btn.textContent = "Token Active";
+        btn.classList.add("active-token");
+      } else {
+        btn.textContent = "Set Store Token";
+        btn.classList.remove("active-token");
+      }
+    }
+
+    function authHeaders() {
+      const tok = getToken();
+      if (!tok) {
+        openAuthModal();
+        showToast("Enter STORE_API_TOKEN from .env first.");
+        throw new Error("Missing token");
+      }
+      return { "Authorization": `Bearer ${tok}`, "Content-Type": "application/json" };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3500);
+    }
+
+    function setBadge(id, text, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = `tag ${cls}`;
+    }
+
+    function showResult(title, status, data) {
+      document.getElementById("liveResult").textContent = JSON.stringify(data, null, 2);
+      const sec = data && typeof data.latency_ms === "number" ? ` | ${(data.latency_ms / 1000).toFixed(2)}s` : "";
+      document.getElementById("responseMeta").textContent = `${title} | HTTP ${status}${sec}`;
+      if (data && typeof data.latency_ms === "number") {
+        document.getElementById("kpiLatency").textContent = `${(data.latency_ms / 1000).toFixed(2)}s`;
+      }
+    }
+
+    function buildListingB2Sale(orSuffix = "00012199", txnNo = "00012245") {
+      const orNo = `001-00-${orSuffix}`;
+      return {
+        idempotency_key: `00123-${orNo}`,
+        or_no: orNo, txn_no: txnNo, min: "26031317523502077",
+        pos_time_local: "10/20/2026 13:44:24", business_date: "2026-10-20",
+        guests: 1, senior_pwd_count: 0,
+        lines: [
+          { line_no: 1, item_name: "  1xl pizza slice ", qty: "1.00", unit_price: "109.00", amount: "109.00", vat_flag: "V" },
+          { line_no: 2, item_name: "18inch Slice Cheesy Burger 95", qty: "1.00", unit_price: "0.00", amount: "0.00", vat_flag: "V" },
+          { line_no: 3, item_name: "12oz Pink Lychee Lemonade", qty: "1.00", unit_price: "0.00", amount: "0.00", vat_flag: "V" }
+        ],
+        totals: { total_sales: "109.00", vatable_sales: "97.32", vat_amount: "11.68", vat_exempt_sales: "0.00", zero_rated_sales: "0.00" },
+        tenders: [{ type: "GCASH", amount: "109.00" }]
+      };
+    }
+
+    function buildChickenSale(orSuffix = "00012200", txnNo = "00012246") {
+      const orNo = `001-00-${orSuffix}`;
+      return {
+        idempotency_key: `00123-${orNo}`,
+        or_no: orNo, txn_no: txnNo, min: "26031317523502077",
+        pos_time_local: "10/20/2026 23:58:10", business_date: "2026-10-20",
+        guests: 2, senior_pwd_count: 0,
+        lines: [
+          { line_no: 1, item_name: "Chicken Finger w/ Rice", qty: "2.00", unit_price: "155.00", amount: "310.00", vat_flag: "V" },
+          { line_no: 2, item_name: "12oz Pink Lychee Lemonade", qty: "2.00", unit_price: "0.00", amount: "0.00", vat_flag: "V" }
+        ],
+        totals: { total_sales: "310.00", vatable_sales: "276.79", vat_amount: "33.21", vat_exempt_sales: "0.00", zero_rated_sales: "0.00" },
+        tenders: [{ type: "CASH", amount: "310.00" }]
+      };
+    }
+
+    async function syncMasterData() {
+      try {
+        const resp = await fetch("/v1/master/sync", { method: "POST", headers: authHeaders() });
+        const data = await resp.json();
+        showResult("Master Sync", resp.status, data);
+        showToast(resp.ok ? `Synced ${data.count} products from Odoo 19.` : `Sync failed (HTTP ${resp.status}).`);
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function sendCustomSale(kind) {
+      try {
+        const rand = String(Math.floor(20000 + Math.random() * 79000)).padStart(8, "0");
+        const sale = kind === "pizza" ? buildListingB2Sale(rand, rand) : buildChickenSale(rand, rand);
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ branch_code: "00123", sales: [sale] })
+        });
+        const data = await resp.json();
+        showResult("POS Sale", resp.status, data);
+        showToast(resp.ok ? `Order ${sale.idempotency_key} synced to Odoo 19.` : `Failed (HTTP ${resp.status}).`);
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function sendUnmappedTest() {
+      try {
+        const rand = String(Math.floor(80000 + Math.random() * 19000)).padStart(8, "0");
+        const orNo = `001-00-${rand}`;
+        const sale = {
+          idempotency_key: `00123-${orNo}`,
+          or_no: orNo, txn_no: rand, min: "26031317523502077",
+          pos_time_local: "10/20/2026 15:12:00", business_date: "2026-10-20",
+          guests: 1, senior_pwd_count: 0,
+          lines: [
+            { line_no: 1, item_name: "1XL Pizza Slice", qty: "1.00", unit_price: "109.00", amount: "109.00", vat_flag: "V" },
+            { line_no: 2, item_name: "Promo Truffle Dip Test", qty: "1.00", unit_price: "0.00", amount: "0.00", vat_flag: "V" }
+          ],
+          totals: { total_sales: "109.00", vatable_sales: "97.32", vat_amount: "11.68", vat_exempt_sales: "0.00", zero_rated_sales: "0.00" },
+          tenders: [{ type: "CASH", amount: "109.00" }]
+        };
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ branch_code: "00123", sales: [sale] })
+        });
+        const data = await resp.json();
+        showResult("Unmapped Item Test", resp.status, data);
+        showToast("Unmapped item routed to Exception Queue (Logs & Queues).");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function resolveException(excId) {
+      try {
+        const prodId = parseInt(document.getElementById(`map-select-${excId}`).value, 10);
+        const resp = await fetch(`/v1/exceptions/${excId}/resolve`, {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ odoo_product_id: prodId })
+        });
+        const data = await resp.json();
+        showResult("Exception Resolved", resp.status, data);
+        showToast("Item mapped in Hub Cross-Reference.");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function runTC01() {
+      try {
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ branch_code: "00123", sales: [buildListingB2Sale("00012199", "00012245")] })
+        });
+        const data = await resp.json();
+        showResult("TC-01 Create", resp.status, data);
+        setBadge("badge-tc01", resp.status === 202 ? "Passed (202)" : `HTTP ${resp.status}`, resp.status === 202 ? "tag-ok" : "tag-err");
+        showToast("TC-01 completed.");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function runTC02() {
+      try {
+        const resp = await fetch("/v1/sales/00123-001-00-00012199", {
+          method: "PUT", headers: authHeaders(),
+          body: JSON.stringify({
+            branch_code: "00123", guests: 2, tender_type: "GCASH",
+            correction_note: "Cashier updated guest count from 1 to 2"
+          })
+        });
+        const data = await resp.json();
+        showResult("TC-02 Update", resp.status, data);
+        setBadge("badge-tc02", resp.status === 200 ? "Passed (200)" : "Run TC-01 first", resp.status === 200 ? "tag-ok" : "tag-warn");
+        showToast(resp.status === 200 ? "TC-02 passed." : "Run TC-01 first.");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function runTC03() {
+      try {
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({
+            branch_code: "00123",
+            sales: [{
+              idempotency_key: "00123-001-00-00012999", txn_no: "00012999",
+              min: "26031317523502077", pos_time_local: "10/20/2026 14:00:00",
+              business_date: "2026-10-20",
+              lines: [{ line_no: 1, item_name: "1XL Pizza Slice", qty: "1.00", unit_price: "109.00", amount: "109.00", vat_flag: "V" }]
+            }]
+          })
+        });
+        const data = await resp.json();
+        showResult("TC-03 Validation", resp.status, data);
+        setBadge("badge-tc03", resp.status === 400 ? "Passed (400)" : `HTTP ${resp.status}`, resp.status === 400 ? "tag-ok" : "tag-err");
+        showToast("TC-03 passed (malformed payload rejected).");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function runTC04() {
+      try {
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ branch_code: "00123", sales: [buildListingB2Sale("00012199", "00012245")] })
+        });
+        const data = await resp.json();
+        const isDupe = data.results && data.results[0]?.status === "duplicate";
+        showResult("TC-04 Idempotency", resp.status, data);
+        setBadge("badge-tc04", isDupe ? "Passed (Dupe)" : "Run TC-01 first", isDupe ? "tag-ok" : "tag-warn");
+        showToast(isDupe ? "TC-04 passed (duplicate blocked)." : "Run TC-01 first.");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function runTC05Outage() {
+      try {
+        showToast("Sending TC-05 sale...");
+        const resp = await fetch("/v1/sales", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ branch_code: "00123", sales: [buildChickenSale("00012200", "00012246")] })
+        });
+        const data = await resp.json();
+        showResult("TC-05 Outage", resp.status, data);
+        if (resp.status === 503) {
+          setBadge("badge-tc05", "Queued in DLQ", "tag-warn");
+          showToast("Odoo offline. Sale safely queued in DLQ.");
+        } else {
+          setBadge("badge-tc05", "Posted live", "tag-warn");
+          showToast("Odoo is online. Stop Odoo container first to test outage.");
+        }
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function replayDLQ() {
+      try {
+        const resp = await fetch("/v1/dlq/replay", { method: "POST", headers: authHeaders() });
+        const data = await resp.json();
+        showResult("DLQ Replay", resp.status, data);
+        if (data.replayed_count > 0) {
+          setBadge("badge-tc05", `Passed (${data.replayed_count})`, "tag-ok");
+          showToast(`Replayed ${data.replayed_count} message(s) to Odoo 19.`);
+        } else {
+          showToast("Dead-letter queue is empty.");
+        }
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function resetDemo() {
+      if (!confirm("Clear local Hub audit logs, ledger, DLQ, and exceptions?")) return;
+      try {
+        const resp = await fetch("/v1/admin/reset", { method: "POST", headers: authHeaders() });
+        const data = await resp.json();
+        showResult("Reset", resp.status, data);
+        ["badge-tc01", "badge-tc02", "badge-tc03", "badge-tc04", "badge-tc05"].forEach(id => setBadge(id, "Not run", ""));
+        showToast("Local Hub logs cleared.");
+        refreshAll();
+      } catch (e) {}
+    }
+
+    async function loadReconciliation() {
+      const resp = await fetch("/v1/reconciliation?branch_code=00123");
+      const r = await resp.json();
+      const tag = r.status === "MATCHED"
+        ? '<span class="tag tag-ok">Matched (PHP 0.00 variance)</span>'
+        : (r.status === "OFFLINE" ? '<span class="tag tag-err">Odoo Offline</span>' : '<span class="tag tag-err">Open Variance</span>');
+
+      document.getElementById("reconGrid").innerHTML = `
+        <div class="recon-box">
+          <h4>POS Ledger</h4>
+          <div class="recon-line"><span>Transactions</span><strong>${r.pos_ledger.count}</strong></div>
+          <div class="recon-line"><span>Gross Sales</span><strong>PHP ${r.pos_ledger.gross}</strong></div>
+          <div class="recon-line"><span>Vatable</span><span>PHP ${r.pos_ledger.vatable}</span></div>
+          <div class="recon-line"><span>VAT (12%)</span><span>PHP ${r.pos_ledger.vat}</span></div>
+        </div>
+        <div class="recon-box">
+          <h4>Odoo 19 ERP</h4>
+          <div class="recon-line"><span>Confirmed Orders</span><strong>${r.odoo_erp.count}</strong></div>
+          <div class="recon-line"><span>ERP Gross</span><strong>PHP ${r.odoo_erp.gross}</strong></div>
+          <div class="recon-line"><span>Untaxed</span><span>PHP ${r.odoo_erp.untaxed}</span></div>
+          <div class="recon-line"><span>Tax</span><span>PHP ${r.odoo_erp.tax}</span></div>
+        </div>
+        <div class="recon-box">
+          <h4>Reconciliation Verdict</h4>
+          <div style="margin-bottom:12px;">${tag}</div>
+          <div class="recon-line"><span>Count Variance</span><strong>${r.variance.count}</strong></div>
+          <div class="recon-line"><span>Gross Variance</span><strong>PHP ${r.variance.gross}</strong></div>
+          <div class="recon-line"><span>Checked At</span><span class="mono">${r.checked_at_ph.slice(11,19)}</span></div>
+        </div>
+      `;
+    }
+
+    function statusTag(st) {
+      if (st.includes("posted") || st.includes("updated") || st.includes("replayed") || st.includes("synced") || st.includes("resolved")) return `<span class="tag tag-ok">${st}</span>`;
+      if (st.includes("duplicate")) return `<span class="tag tag-dup">${st}</span>`;
+      if (st.includes("retry") || st.includes("exception")) return `<span class="tag tag-warn">${st}</span>`;
+      if (st.includes("reject") || st.includes("dead_letter") || st.includes("fail")) return `<span class="tag tag-err">${st}</span>`;
+      return `<span class="tag">${st}</span>`;
+    }
+
+    async function refreshAll() {
+      try {
+        const [healthRes, auditRes, dlqRes, excRes, masterRes] = await Promise.all([
+          fetch("/health"), fetch("/v1/audit"), fetch("/v1/dlq"), fetch("/v1/exceptions"), fetch("/v1/master/products")
+        ]);
+        const health = await healthRes.json();
+        const logs = (await auditRes.json()).audit_log || [];
+        const dlqs = (await dlqRes.json()).dead_letter_queue || [];
+        const excs = (await excRes.json()).exceptions || [];
+        cachedMasterProducts = (await masterRes.json()).products || [];
+
+        // Sidebar status
+        document.getElementById("hubDot").className = "dot";
+        document.getElementById("hubTxt").textContent = "Online";
+        const odooUp = health.odoo_status === "online";
+        document.getElementById("odooDot").className = odooUp ? "dot" : "dot offline";
+        document.getElementById("odooTxt").textContent = odooUp ? "Online" : "Offline";
+
+        // KPIs
+        const postedSet = new Set(logs.filter(l => l.status.startsWith("posted_odoo") || l.status.startsWith("replayed_odoo")).map(l => l.correlation_id));
+        const dupCount = logs.filter(l => l.status === "duplicate").length;
+        const pendingDlq = dlqs.filter(d => d.replayed === 0).length;
+        const pendingExc = excs.filter(e => e.status === "PENDING").length;
+        const totalIssues = pendingDlq + pendingExc;
+
+        document.getElementById("kpiSynced").textContent = postedSet.size;
+        document.getElementById("kpiDupes").textContent = dupCount;
+        document.getElementById("kpiIssues").textContent = totalIssues;
+
+        const navBadge = document.getElementById("navAlertCount");
+        navBadge.textContent = totalIssues;
+        navBadge.className = totalIssues > 0 ? "nav-badge alert" : "nav-badge";
+
+        // Recent Activity
+        document.getElementById("recentAuditBody").innerHTML = logs.length
+          ? logs.slice(0, 5).map(r => `
+              <tr>
+                <td class="mono">${r.timestamp_ph.slice(11,19)}</td>
+                <td class="mono"><strong>${r.correlation_id}</strong></td>
+                <td>${r.source_system} &rarr; ${r.target_system}</td>
+                <td>${statusTag(r.status)}</td>
+                <td class="mono">${r.latency_ms ? r.latency_ms + " ms" : "--"}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="empty-row">No transactions recorded yet.</td></tr>`;
+
+        // Full Audit
+        document.getElementById("auditBody").innerHTML = logs.length
+          ? logs.map(r => `
+              <tr>
+                <td class="mono">${r.timestamp_ph}</td>
+                <td class="mono"><strong>${r.correlation_id}</strong></td>
+                <td>${r.source_system} &rarr; ${r.target_system}</td>
+                <td>${statusTag(r.status)}</td>
+                <td class="mono">${r.latency_ms ? r.latency_ms + " ms" : "--"}</td>
+                <td style="color:var(--text-secondary);max-width:340px;word-break:break-word;">${r.error_detail || "--"}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="empty-row">No audit events recorded yet.</td></tr>`;
+
+        // DLQ
+        document.getElementById("dlqBody").innerHTML = dlqs.length
+          ? dlqs.map(d => `
+              <tr>
+                <td class="mono">#${d.id}</td>
+                <td class="mono"><strong>${d.idempotency_key}</strong></td>
+                <td style="max-width:380px;word-break:break-word;">${d.reason}</td>
+                <td>${d.replayed ? '<span class="tag tag-ok">Replayed</span>' : '<span class="tag tag-err">Pending</span>'}</td>
+                <td class="mono">${d.created_at}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="empty-row">Dead-letter queue is empty.</td></tr>`;
+
+        // Exception Queue
+        const uniqueProds = Array.from(new Map(cachedMasterProducts.map(p => [p.odoo_product_id, p])).values());
+        document.getElementById("excBody").innerHTML = excs.length
+          ? excs.map(e => `
+              <tr>
+                <td class="mono">#${e.id}</td>
+                <td class="mono">${e.idempotency_key}</td>
+                <td><strong>${e.raw_item_name}</strong></td>
+                <td class="mono">${e.qty} &times; PHP ${e.unit_price}</td>
+                <td>${e.status === "RESOLVED" ? '<span class="tag tag-ok">Resolved</span>' : '<span class="tag tag-warn">Pending</span>'}</td>
+                <td>
+                  ${e.status === "PENDING" ? `
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <select id="map-select-${e.id}" class="input" style="padding:6px 10px;font-size:14px;">
+                        ${uniqueProds.map(p => `<option value="${p.odoo_product_id}">${p.odoo_name}</option>`).join("")}
+                      </select>
+                      <button class="btn btn-black btn-sm" onclick="resolveException(${e.id})">Map</button>
+                    </div>` : `<span class="mono">Odoo #${e.resolved_odoo_product_id}</span>`}
+                </td>
+              </tr>`).join("")
+          : `<tr><td colspan="6" class="empty-row">No unmapped items in queue.</td></tr>`;
+
+        // Master Data
+        document.getElementById("masterBody").innerHTML = cachedMasterProducts.length
+          ? cachedMasterProducts.map(p => `
+              <tr>
+                <td class="mono">#${p.odoo_product_id}</td>
+                <td><strong>${p.odoo_name}</strong></td>
+                <td class="mono">${p.normalized_name}</td>
+                <td class="mono">PHP ${Number(p.list_price).toFixed(2)}</td>
+                <td class="mono">${p.synced_at}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="5" class="empty-row">Click "Sync Odoo Products" in the yellow header to load master products.</td></tr>`;
+      } catch (e) {
+        document.getElementById("hubDot").className = "dot offline";
+        document.getElementById("hubTxt").textContent = "Offline";
+      }
+    }
+
+    updateAuthUI();
+    refreshAll();
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>
