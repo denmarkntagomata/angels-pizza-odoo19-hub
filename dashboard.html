@@ -31,7 +31,6 @@
       line-height: 1.55;
     }
 
-    /* Top Header */
     .top-header {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -71,20 +70,19 @@
       transition: transform 0.08s ease, background 0.15s ease;
     }
     .btn:hover { background: #F4F4F5; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn:active { transform: scale(0.98); }
     .btn-dark { background: var(--brand-black); color: var(--brand-white); }
     .btn-dark:hover { background: #27272A; }
     .btn-danger { color: var(--err); border-color: #FCA5A5; background: #FFF5F5; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-    /* App Shell */
     .app-shell {
       display: flex;
       min-height: 100vh;
       padding-top: 64px;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 260px;
       flex-shrink: 0;
@@ -148,6 +146,16 @@
       font-size: 12px;
       margin-bottom: 8px;
     }
+    .sync-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      background: #FAFAFA;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
     .dot {
       display: inline-block;
       width: 8px; height: 8px;
@@ -170,12 +178,22 @@
     }
     .footer-link:hover { background: #F4F4F5; }
 
-    /* Main Content */
     .main { flex: 1; padding: 22px; max-width: 1180px; width: 100%; margin: 0 auto; }
     .demo-banner {
       display: none;
       background: var(--brand-black);
       color: var(--brand-yellow);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .alert-banner {
+      display: none;
+      background: var(--err-bg);
+      color: var(--err);
+      border: 1px solid #FCA5A5;
       padding: 10px 14px;
       border-radius: 8px;
       font-size: 12.5px;
@@ -195,7 +213,6 @@
     .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
     .card .sub { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
 
-    /* Live Progress Bar Banner */
     .progress-card {
       background: var(--brand-white);
       border: 1.5px solid var(--brand-black);
@@ -247,7 +264,6 @@
     }
     .member-mini.done { background: var(--ok-bg); border-color: #86EFAC; color: var(--ok); }
 
-    /* KPIs */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -286,10 +302,9 @@
       min-height: 68px;
     }
 
-    /* Tables */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); background: #FAFAFA; }
 
     .pill {
@@ -303,6 +318,18 @@
     .pill-warn { background: var(--warn-bg); color: var(--warn); }
     .pill-err { background: var(--err-bg); color: var(--err); }
     .pill-info { background: var(--info-bg); color: var(--info); }
+
+    .odoo-link-btn {
+      display: inline-block;
+      background: #18181B;
+      color: #FFD200;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .odoo-link-btn:hover { background: #27272A; }
 
     .tc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
     .tc-card {
@@ -318,7 +345,6 @@
     .tc-card h3 { font-size: 14px; font-weight: 800; }
     .tc-card p { font-size: 12px; color: var(--text-muted); }
 
-    /* Calm Collapsible Manuals (Anti-Overstimulation) */
     details.guide-box {
       border: 1px solid var(--border);
       border-radius: 9px;
@@ -344,7 +370,6 @@
     .guide-body ul, .guide-body ol { padding-left: 18px; margin-top: 6px; }
     .guide-body li { margin-bottom: 6px; }
 
-    /* Visual Architecture Flow Diagram */
     .flow-diagram {
       display: flex;
       align-items: center;
@@ -389,7 +414,6 @@
     .visual-card h4 { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
     .visual-card p { font-size: 12px; color: var(--text-muted); }
 
-    /* Team Checklist */
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .filter-pill {
       border: 1px solid var(--border);
@@ -431,7 +455,6 @@
     .task-detail { font-size: 12px; color: var(--text-muted); }
     .task-meta { font-size: 11px; color: #71717A; margin-top: 4px; }
 
-    /* Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -463,7 +486,6 @@
     }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
-    /* Mobile Responsive Fix */
     @media (max-width: 860px) {
       .top-header { position: static; }
       .app-shell { flex-direction: column; padding-top: 0; }
@@ -485,7 +507,7 @@
     </div>
     <div class="header-actions">
       <button class="btn" id="btnToken" onclick="openTokenModal()">Set Store Token</button>
-      <button class="btn" onclick="syncProducts()">Sync Odoo Products</button>
+      <button class="btn" id="btnSync" onclick="syncProducts()">Sync Odoo Products</button>
       <button class="btn btn-danger" onclick="resetLogs()">Reset Logs</button>
     </div>
   </header>
@@ -523,6 +545,9 @@
           <span>Odoo 19 ERP</span>
           <strong id="statusOdoo"><span class="dot dot-err"></span>Offline</strong>
         </div>
+        <div class="sync-meta" id="realtimeMeta">
+          Realtime Sync: Connecting...
+        </div>
         <div class="footer-links">
           <a class="footer-link" id="linkOdoo" href="http://localhost:8069/odoo/sales" target="_blank">Odoo 19 ERP</a>
           <a class="footer-link" href="/docs" target="_blank">OpenAPI Docs</a>
@@ -534,10 +559,10 @@
       <div class="demo-banner" id="demoBanner">
         Cloud Demo Mode (Simulated Odoo 19 ERP) — Live mobile preview for Team PIZZOLAR. Run local Docker for official Odoo 19 screenshots.
       </div>
+      <div class="alert-banner" id="odooAlertBanner"></div>
 
       <!-- TAB 1: POS & OVERVIEW -->
       <section class="tab-pane active" id="tab-pos">
-        <!-- LIVE TEAM PROGRESS BAR ABOVE KPIs -->
         <div class="progress-card">
           <div class="progress-head">
             <div class="progress-title">
@@ -570,10 +595,37 @@
             <button class="btn btn-sm" onclick="loadPreset('combo')">1XL Pizza Slice Combo (PHP 109)</button>
             <button class="btn btn-sm" onclick="loadPreset('family')">All Meat Big Family (PHP 699)</button>
             <button class="btn btn-sm" onclick="loadPreset('unmapped')">Unmapped Item (Exception Test)</button>
-            <button class="btn btn-dark btn-sm" onclick="sendPosPayload()">Send POS Sale →</button>
+            <button class="btn btn-dark btn-sm" id="btnSendSale" onclick="sendPosPayload()">Send POS Sale →</button>
           </div>
           <textarea id="posPayload"></textarea>
-          <pre class="output-box" id="posOutput">Ready. Click "Set Store Token" first, then "Sync Odoo Products", then send a sale.</pre>
+          <pre class="output-box" id="posOutput">Ready. Click "Set Store Token" first, then send a sale or run TC-01.</pre>
+        </div>
+
+        <!-- REAL-TIME ODOO 19 ORDER & KIT-BOM STREAM -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+            <h2>Live Odoo 19 Order &amp; Kit-BOM Stream (Real-Time)</h2>
+            <span class="live-tag">Auto-Syncing Every 3s</span>
+          </div>
+          <p class="sub">Tracks confirmed Sales Orders and Kit-BOM Delivery depletion states directly from Odoo 19.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Receipt Key</th>
+                  <th>Odoo Order</th>
+                  <th>Odoo State</th>
+                  <th>Kit-BOM Delivery</th>
+                  <th>Total</th>
+                  <th>Latency</th>
+                  <th>Direct Link</th>
+                </tr>
+              </thead>
+              <tbody id="tblLiveOrders">
+                <tr><td colspan="7">No orders posted yet. Send a POS sale or run TC-01.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -674,17 +726,17 @@
 
         <div class="card">
           <h2>Synced Odoo 19 Product Master (FR-02)</h2>
-          <p class="sub">Pulled from Odoo 19 via JSON-2 API to maintain foreign-key reference integrity.</p>
+          <p class="sub">Automatically synced every 10s (and on-demand) from Odoo 19 via JSON-2 API.</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Odoo ID</th><th>Product Name</th><th>Internal Ref</th><th>List Price</th><th>Synced At</th></tr></thead>
-              <tbody id="tblProducts"><tr><td colspan="5">Click "Sync Odoo Products" in the top bar.</td></tr></tbody>
+              <tbody id="tblProducts"><tr><td colspan="5">Syncing products from Odoo 19...</td></tr></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 5: TEAM USER MANUAL (DETAILED TECHNICAL & OPERATIONAL) -->
+      <!-- TAB 5: TEAM USER MANUAL -->
       <section class="tab-pane" id="tab-user-manual">
         <div class="card">
           <h2>Team User Manual — Technical &amp; Operational Reference</h2>
@@ -734,11 +786,11 @@
         </div>
       </section>
 
-      <!-- TAB 6: TEAM INTEGRATION HUB MANUAL (/DOCS SWAGGER GUIDE) -->
+      <!-- TAB 6: TEAM INTEGRATION HUB MANUAL -->
       <section class="tab-pane" id="tab-hub-manual">
         <div class="card">
           <h2>Team Integration Hub Manual — How to Use OpenAPI Swagger (<code>/docs</code>)</h2>
-          <p class="sub">Confused by the green/blue boxes on <code>http://127.0.0.1:8000/docs</code>? Follow this calm, 4-step guide to test endpoints directly in Swagger UI.</p>
+          <p class="sub">Follow this calm, 4-step guide to test endpoints directly in Swagger UI.</p>
 
           <div style="margin-bottom:14px;">
             <a class="btn btn-dark btn-sm" href="/docs" target="_blank" style="text-decoration:none;display:inline-block;">Open Interactive Swagger UI (/docs) ↗</a>
@@ -747,7 +799,7 @@
           <details class="guide-box" open>
             <summary>Step 1: What Is /docs and Why Does Prof. Salao Like It?</summary>
             <div class="guide-body">
-              <p>FastAPI automatically generates an interactive <strong>OpenAPI 3.1 contract page</strong> at <code>/docs</code>. Instead of writing Postman collections from scratch, any teammate or evaluator can inspect every API route, see required JSON fields, and execute live calls straight from the browser.</p>
+              <p>FastAPI automatically generates an interactive <strong>OpenAPI 3.1 contract page</strong> at <code>/docs</code> so any teammate or evaluator can inspect every API route, see required JSON fields, and execute live calls straight from the browser.</p>
             </div>
           </details>
 
@@ -758,7 +810,7 @@
                 <li>Click on an endpoint row (for example, <strong>GET /api/health</strong> or <strong>POST /v1/sales</strong>) to expand it.</li>
                 <li>Click the <strong>Try it out</strong> button on the top-right of that box.</li>
                 <li>If the endpoint has an <code>authorization</code> header box, type: <code>Bearer YOUR_STORE_TOKEN</code> (with the word <code>Bearer</code> and a space in front).</li>
-                <li>Click the big blue <strong>Execute</strong> button and scroll slightly down to read the <strong>Server response</strong> (Code <code>200</code>, <code>400</code>, <code>401</code>, or <code>503</code>).</li>
+                <li>Click the big blue <strong>Execute</strong> button and scroll slightly down to read the <strong>Server response</strong>.</li>
               </ol>
             </div>
           </details>
@@ -770,8 +822,9 @@
                 <table>
                   <thead><tr><th>Method &amp; Route</th><th>Needs Token?</th><th>What It Does</th></tr></thead>
                   <tbody>
-                    <tr><td><span class="pill pill-info">GET</span> <code>/api/health</code></td><td>No</td><td>Checks if Hub Middleware and Odoo 19 ERP are online.</td></tr>
+                    <tr><td><span class="pill pill-info">GET</span> <code>/api/health</code></td><td>No</td><td>Checks if Hub Middleware, Odoo 19 ERP, and Realtime Sync are online.</td></tr>
                     <tr><td><span class="pill pill-ok">POST</span> <code>/api/sync-products</code></td><td>Yes</td><td>Pulls sellable products from Odoo 19 into the Hub cross-reference table (FR-02).</td></tr>
+                    <tr><td><span class="pill pill-ok">POST</span> <code>/v1/webhooks/odoo</code></td><td>Yes</td><td>Instant webhook receiver for real-time Odoo 19 Automated Actions (INT-04).</td></tr>
                     <tr><td><span class="pill pill-ok">POST</span> <code>/v1/sales</code></td><td>Yes</td><td>Main POS ingestion endpoint (INT-01). Validates, maps, groups combos, and creates/updates Odoo Sales Orders.</td></tr>
                     <tr><td><span class="pill pill-ok">POST</span> <code>/api/dlq/{dlq_id}/replay</code></td><td>Yes</td><td>Re-sends a failed sale from the Dead-Letter Queue after an outage (TC-05 recovery).</td></tr>
                     <tr><td><span class="pill pill-ok">POST</span> <code>/api/exceptions/{exc_id}/map</code></td><td>Yes</td><td>Maps an unknown free-text POS item to a valid Odoo Product ID.</td></tr>
@@ -785,7 +838,7 @@
         </div>
       </section>
 
-      <!-- TAB 7: TEAM VISUAL MANUAL (UI & WORKFLOW GUIDE) -->
+      <!-- TAB 7: TEAM VISUAL MANUAL -->
       <section class="tab-pane" id="tab-visual-manual">
         <div class="card">
           <h2>Team Visual Manual — How the Dashboard Works at a Glance</h2>
@@ -798,29 +851,29 @@
             <div class="flow-arrow">→</div>
             <div class="flow-node"><strong>3. Odoo 19 ERP</strong><span>Sales Order + Kit-BOM Depletion</span></div>
             <div class="flow-arrow">→</div>
-            <div class="flow-node"><strong>4. Audit &amp; Recon</strong><span>Logs · DLQ · PHP 0.00 Variance</span></div>
+            <div class="flow-node"><strong>4. Realtime Stream</strong><span>Live Order State · Audit · Recon</span></div>
           </div>
 
           <div class="visual-grid">
             <div class="visual-card">
               <span class="visual-tag">TOP YELLOW BAR</span>
               <h4>Session &amp; Quick Controls</h4>
-              <p><strong>Set Store Token</strong> unlocks API writes in browser memory. <strong>Sync Odoo Products</strong> pulls Odoo SKUs. <strong>Reset Logs</strong> clears old test runs before recording your video.</p>
+              <p><strong>Set Store Token</strong> unlocks API writes in browser memory. <strong>Sync Odoo Products</strong> triggers an immediate SKU pull. <strong>Reset Logs</strong> clears old test runs.</p>
             </div>
             <div class="visual-card">
               <span class="visual-tag">BOTTOM-LEFT DOTS</span>
               <h4>Live System Health</h4>
-              <p><strong>Green</strong> = service reachable. <strong>Red</strong> = Docker/Odoo stopped (normal when intentionally simulating an outage). Includes 1-click links to Odoo 19 and <code>/docs</code>.</p>
+              <p><strong>Green</strong> = service reachable. Shows live background sync cycle status plus 1-click links to Odoo 19 and <code>/docs</code>.</p>
             </div>
             <div class="visual-card">
               <span class="visual-tag">POS &amp; OVERVIEW</span>
-              <h4>Progress Bar + Simulator</h4>
-              <p>Top bar tracks M1–M6 live completion. Five KPI cards track sales, latency, DLQ, exceptions, and SKUs. Use preset buttons to test combos or unmapped items.</p>
+              <h4>Progress Bar + Live Order Stream</h4>
+              <p>Tracks M1–M6 completion, KPIs, POS Simulator, and the <strong>Live Odoo 19 Order &amp; Kit-BOM Stream</strong> with direct links to each order in Odoo.</p>
             </div>
             <div class="visual-card">
               <span class="visual-tag">TEST SUITE (TC-01–05)</span>
               <h4>One-Click Proof Buttons</h4>
-              <p>Maps 1-to-1 to Section 6.1 of the professor's template. Click each button in order (TC-01 → TC-05) and screenshot the black response box + Odoo 19.</p>
+              <p>Maps 1-to-1 to Section 6.1 of the professor's template. Click each button in order (TC-01 → TC-05) and screenshot the response + Odoo 19.</p>
             </div>
             <div class="visual-card">
               <span class="visual-tag">LOGS &amp; QUEUES</span>
@@ -830,13 +883,13 @@
             <div class="visual-card">
               <span class="visual-tag">PRODUCTS &amp; RECON</span>
               <h4>Master Data &amp; Variance</h4>
-              <p>Shows synced Odoo Product IDs (FR-02) and the Daily Reconciliation board comparing POS Total vs. Odoo ERP Total (target: <code>PHP 0.00</code> variance).</p>
+              <p>Shows auto-synced Odoo Product IDs (FR-02) and the Daily Reconciliation board comparing POS Total vs. Odoo ERP Total (target: <code>PHP 0.00</code> variance).</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 8: TASK HUB — REAL-TIME TEAM CHECKLIST -->
+      <!-- TAB 8: TASK HUB -->
       <section class="tab-pane" id="tab-checklist">
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -869,11 +922,11 @@
     </main>
   </div>
 
-  <!-- Store Token Modal (Zero hardcoded secrets) -->
+  <!-- Store Token Modal -->
   <div class="modal-backdrop" id="tokenModal">
     <div class="modal">
       <h3>Branch 00123 Store Token</h3>
-      <p>Paste <code>STORE_API_TOKEN</code> from your <code>.env</code> file (or team secret). Kept only in browser session memory (NFR-01 — zero hardcoded credentials).</p>
+      <p>Paste <code>STORE_API_TOKEN</code> from your <code>.env</code> file (or team secret). Kept only in browser session memory (NFR-01).</p>
       <input type="password" id="tokenInput" placeholder="Enter STORE_API_TOKEN from .env" />
       <div class="modal-actions">
         <button class="btn" onclick="closeTokenModal()">Cancel</button>
@@ -981,6 +1034,8 @@
 
     async function sendPosPayload() {
       const out = document.getElementById("posOutput");
+      const btn = document.getElementById("btnSendSale");
+      btn.disabled = true;
       try {
         const body = JSON.parse(document.getElementById("posPayload").value);
         out.textContent = "Sending to /v1/sales...";
@@ -991,27 +1046,43 @@
         });
         const data = await res.json();
         out.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
-        refreshAll();
+        await refreshAll();
       } catch (e) {
         out.textContent = "Error: " + e.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
     async function syncProducts() {
       const out = document.getElementById("posOutput");
+      const btn = document.getElementById("btnSync");
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
       out.textContent = "Syncing products from Odoo 19...";
-      const res = await fetch("/api/sync-products", { method: "POST", headers: authHeaders() });
-      const data = await res.json();
-      out.textContent = `Sync HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
-      refreshAll();
+      try {
+        const res = await fetch("/api/sync-products", { method: "POST", headers: authHeaders() });
+        const data = await res.json();
+        out.textContent = `Sync HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        await refreshAll();
+      } catch (e) {
+        out.textContent = "Sync Error: " + e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sync Odoo Products";
+      }
     }
 
     async function resetLogs() {
       if (!confirm("Clear sales ledger, audit logs, DLQ, and exceptions? (Team Checklist will NOT be erased.)")) return;
-      const res = await fetch("/api/reset", { method: "POST", headers: authHeaders() });
-      const data = await res.json();
-      document.getElementById("posOutput").textContent = `Reset HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
-      refreshAll();
+      try {
+        const res = await fetch("/api/reset", { method: "POST", headers: authHeaders() });
+        const data = await res.json();
+        document.getElementById("posOutput").textContent = `Reset HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        await refreshAll();
+      } catch (e) {
+        document.getElementById("posOutput").textContent = "Reset Error: " + e.message;
+      }
     }
 
     async function runTC(tcId) {
@@ -1047,37 +1118,48 @@
       }
 
       out.textContent = `Executing ${tcId}...`;
-      const res = await fetch("/v1/sales", {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      out.textContent = `[${tcId}] HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
-      refreshAll();
+      try {
+        const res = await fetch("/v1/sales", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        out.textContent = `[${tcId}] HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        await refreshAll();
+      } catch (e) {
+        out.textContent = `[${tcId}] Error: ` + e.message;
+      }
     }
 
     async function replayDlq(id) {
-      const res = await fetch(`/api/dlq/${id}/replay`, { method: "POST", headers: authHeaders() });
-      const data = await res.json();
-      alert(`Replay HTTP ${res.status}: ${data.status || data.detail}`);
-      refreshAll();
+      try {
+        const res = await fetch(`/api/dlq/${id}/replay`, { method: "POST", headers: authHeaders() });
+        const data = await res.json();
+        alert(`Replay HTTP ${res.status}: ${data.status || data.detail}`);
+        await refreshAll();
+      } catch (e) {
+        alert("Replay Error: " + e.message);
+      }
     }
 
     async function mapException(excId) {
       const sel = document.getElementById(`mapSel-${excId}`);
       if (!sel || !sel.value) return alert("Select an Odoo product first.");
-      const res = await fetch(`/api/exceptions/${excId}/map`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ odoo_product_id: Number(sel.value) })
-      });
-      const data = await res.json();
-      alert(`Map HTTP ${res.status}: ${data.mapped_to || data.detail}`);
-      refreshAll();
+      try {
+        const res = await fetch(`/api/exceptions/${excId}/map`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ odoo_product_id: Number(sel.value) })
+        });
+        const data = await res.json();
+        alert(`Map HTTP ${res.status}: ${data.mapped_to || data.detail}`);
+        await refreshAll();
+      } catch (e) {
+        alert("Map Error: " + e.message);
+      }
     }
 
-    /* ---------------- REAL-TIME SHARED TEAM CHECKLIST ---------------- */
     function setChecklistFilter(filter, btn) {
       checklistFilter = filter;
       document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
@@ -1101,21 +1183,18 @@
       const c = cachedChecklist;
       const pct = c.percent || 0;
 
-      // Update Sidebar Badge & Progress Bars (Dashboard + Checklist Tab)
       document.getElementById("badgeChecklist").textContent = pct + "%";
       document.getElementById("dashProgText").textContent = `${c.completed} / ${c.total} Tasks (${pct}%)`;
       document.getElementById("dashProgFill").style.width = pct + "%";
       document.getElementById("chkSummaryText").textContent = `${c.completed} / ${c.total} Completed (${pct}%)`;
       document.getElementById("chkProgFill").style.width = pct + "%";
 
-      // Per-member mini pills on POS & Overview
       const miniRow = document.getElementById("dashMemberPills");
       miniRow.innerHTML = (c.by_member || []).map(m => {
         const isDone = m.total > 0 && m.completed === m.total;
         return `<span class="member-mini ${isDone ? 'done' : ''}">${m.member_code}: ${m.completed}/${m.total}${isDone ? ' ✓' : ''}</span>`;
       }).join("");
 
-      // Filter tasks
       let list = c.tasks || [];
       if (checklistFilter === "PENDING") list = list.filter(t => !t.completed);
       else if (checklistFilter === "DONE") list = list.filter(t => t.completed);
@@ -1144,18 +1223,6 @@
       `).join("");
     }
 
-    async function pollChecklistRealtime() {
-      try {
-        const res = await fetch("/api/checklist");
-        if (res.ok) {
-          cachedChecklist = await res.json();
-          renderChecklist();
-        }
-      } catch (e) {
-        // silent retry on next tick
-      }
-    }
-
     async function refreshHealth() {
       try {
         const res = await fetch("/api/health");
@@ -1169,6 +1236,18 @@
           ? `<span class="dot dot-ok"></span>${isDemoMode ? "Simulated" : "Online"}`
           : '<span class="dot dot-err"></span>Offline';
         if (h.odoo_url) document.getElementById("linkOdoo").href = h.odoo_url + "/odoo/sales";
+
+        const rt = h.realtime || {};
+        document.getElementById("realtimeMeta").innerHTML =
+          `<strong>Realtime Sync (${h.odoo_db || 'Odoo'}):</strong><br>${rt.last_sync_status || 'Ready'}`;
+
+        const alertEl = document.getElementById("odooAlertBanner");
+        if (!isDemoMode && rt.odoo_error) {
+          alertEl.style.display = "block";
+          alertEl.textContent = "Odoo 19 Sync Notice: " + rt.odoo_error;
+        } else {
+          alertEl.style.display = "none";
+        }
       } catch {
         document.getElementById("statusHub").innerHTML = '<span class="dot dot-err"></span>Offline';
         document.getElementById("statusOdoo").innerHTML = '<span class="dot dot-err"></span>Offline';
@@ -1198,10 +1277,33 @@
         document.getElementById("recVar").textContent = "PHP " + Number(d.reconciliation.variance).toFixed(2);
         document.getElementById("recStatus").textContent = d.reconciliation.status;
 
+        // Live Odoo 19 Order & Kit-BOM Stream
+        const loBody = document.getElementById("tblLiveOrders");
+        const salesList = d.sales || [];
+        loBody.innerHTML = salesList.length
+          ? salesList.map(s => {
+              const oState = (s.odoo_state || "sale").toUpperCase();
+              const dState = (s.delivery_state || "ready").toUpperCase();
+              const dPill = dState === "DONE" ? "pill-ok" : "pill-info";
+              const linkHtml = (!isDemoMode && s.odoo_direct_url)
+                ? `<a class="odoo-link-btn" href="${s.odoo_direct_url}" target="_blank">Open in Odoo ↗</a>`
+                : `<span class="pill pill-info">Simulated</span>`;
+              return `<tr>
+                <td><code>${s.idempotency_key}</code></td>
+                <td><strong>${s.odoo_order_name || '—'}</strong></td>
+                <td><span class="pill pill-ok">${oState}</span></td>
+                <td><span class="pill ${dPill}">${dState === 'DONE' ? 'DEPLETED (DONE)' : dState}</span></td>
+                <td>PHP ${Number(s.total_amount).toFixed(2)}</td>
+                <td>${s.latency_ms} ms</td>
+                <td>${linkHtml}</td>
+              </tr>`;
+            }).join("")
+          : '<tr><td colspan="7">No orders posted yet. Send a POS sale or run TC-01.</td></tr>';
+
         const pBody = document.getElementById("tblProducts");
         pBody.innerHTML = cachedProducts.length
           ? cachedProducts.map(p => `<tr><td>${p.odoo_id}</td><td><strong>${p.name}</strong></td><td>${p.default_code || "—"}</td><td>PHP ${Number(p.list_price).toFixed(2)}</td><td>${p.synced_at}</td></tr>`).join("")
-          : '<tr><td colspan="5">No products synced yet. Click "Sync Odoo Products".</td></tr>';
+          : '<tr><td colspan="5">No products synced yet. Check Odoo 19 connection or click "Sync Odoo Products".</td></tr>';
 
         const dBody = document.getElementById("tblDlq");
         dBody.innerHTML = d.dlq.length
@@ -1251,9 +1353,8 @@
     updateTokenBtn();
     loadPreset("combo");
     refreshAll();
-    // Real-time checklist sync every 3 seconds across all team devices
-    setInterval(pollChecklistRealtime, 3000);
-    setInterval(refreshHealth, 8000);
+    // Real-time sync every 3 seconds across checklist, live Odoo orders, and KPIs
+    setInterval(refreshAll, 3000);
   </script>
 </body>
 </html>

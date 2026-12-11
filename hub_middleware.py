@@ -5,6 +5,7 @@ import re
 import sqlite3
 import time
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -15,23 +16,25 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env", override=True)
 
 # ---------------------------------------------------------------------------
 # Configuration (NFR-01 & NFR-04: Externalized via .env / Cloud Env Vars)
 # ---------------------------------------------------------------------------
 STORE_API_TOKEN = os.getenv("STORE_API_TOKEN", "").strip()
-ODOO_URL = os.getenv("ODOO_URL", "http://localhost:8069").rstrip("/")
-ODOO_DB = os.getenv("ODOO_DB", "angels_pizza").strip()
+RAW_ODOO_URL = os.getenv("ODOO_URL", "http://127.0.0.1:8069").rstrip("/")
+ODOO_BROWSER_URL = RAW_ODOO_URL
+ODOO_URL = RAW_ODOO_URL.replace("://localhost:", "://127.0.0.1:")
+ODOO_DB = os.getenv("ODOO_DB", "angels_pizza_erp").strip()
 ODOO_API_KEY = os.getenv("ODOO_API_KEY", "").strip()
 AUTO_CONFIRM_ORDERS = os.getenv("AUTO_CONFIRM_ORDERS", "true").lower() == "true"
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
-DB_PATH = os.getenv("DB_PATH", "hub_ledger.db")
+DB_PATH = os.getenv("DB_PATH", str(BASE_DIR / "hub_ledger.db"))
+REALTIME_SYNC_INTERVAL_SEC = int(os.getenv("REALTIME_SYNC_INTERVAL_SEC", "15"))
 
 PH_TZ = timezone(timedelta(hours=8))
-BASE_DIR = Path(__file__).resolve().parent
 
-# Demo mode in-memory simulated Odoo state (used when DEMO_MODE=true on SnapDeploy)
 _demo_order_seq = 1000
 _demo_orders: Dict[int, Dict[str, Any]] = {}
 _demo_products = [
@@ -42,13 +45,17 @@ _demo_products = [
     {"id": 105, "name": "All Meat (Big Family)", "list_price": 699.00, "default_code": "AP-AM-BIG"},
 ]
 
-# Simple sliding-window rate limiter (5 req/sec protection)
+_realtime_state: Dict[str, Any] = {
+    "last_sync_at": "Never",
+    "last_sync_status": "Initializing",
+    "odoo_error": "",
+    "sync_cycles": 0,
+}
+
 _request_timestamps: List[float] = []
 RATE_LIMIT_PER_SEC = 5
 
-# Default Finals Checklist for Team PIZZOLAR (M1-M6)
 DEFAULT_CHECKLIST = [
-    # M1 - Tagomata, Denmark
     ("M1-1", "M1", "Tagomata, Denmark", "Mapping & Data Lead", "System & Testing",
      "Sync Odoo 19 Product Master & verify Kit-BOMs",
      "Click 'Sync Odoo Products' and verify '18inch Slice Cheesy Burger 95' & '12oz Pink Lychee Lemonade' deplete ingredients in Odoo 19 without double-depleting the parent slice."),
@@ -58,8 +65,6 @@ DEFAULT_CHECKLIST = [
     ("M1-3", "M1", "Tagomata, Denmark", "Mapping & Data Lead", "Documentation & Presentation",
      "Finalize Section 4.2 Data Mapping Matrix & Presentation Demo",
      "Complete field-level transformation matrix in the Finals PDF, record M1's presentation segment (<30 min total), and submit Individual Peer Feedback Form."),
-
-    # M2 - Rabanillo, Ashley Rianne
     ("M2-1", "M2", "Rabanillo, Ashley Rianne", "Adapter Developer", "System & Testing",
      "Validate Canonical POS Payload & ISO-8601 Timezone (M-6)",
      "Use POS Simulator to confirm local POS timestamps convert cleanly to UTC+08:00 ISO-8601 format."),
@@ -69,8 +74,6 @@ DEFAULT_CHECKLIST = [
     ("M2-3", "M2", "Rabanillo, Ashley Rianne", "Adapter Developer", "Documentation & Presentation",
      "Complete Section 4.1 Interface Catalog & Sample Payloads",
      "Document INT-001/INT-004 specs and sanitized input/output JSON payloads in the Finals PDF, record M2's presentation part, and submit Peer Feedback Form."),
-
-    # M3 - Mina, Chris Ivan
     ("M3-1", "M3", "Mina, Chris Ivan", "Hub Developer", "System & Testing",
      "Execute & Document TC-02 Update & TC-04 Idempotency",
      "Run TC-02 (update without duplicate) and TC-04 (resend exact key) and verify only 1 Sales Order exists in Odoo 19."),
@@ -80,8 +83,6 @@ DEFAULT_CHECKLIST = [
     ("M3-3", "M3", "Mina, Chris Ivan", "Hub Developer", "Documentation & Presentation",
      "Complete Section 3.2 Hub-and-Spoke Pattern & Presentation",
      "Explain FastAPI middleware architecture & idempotency ledger in the Finals PDF + video presentation, and submit Peer Feedback Form."),
-
-    # M4 - Soriano, Andrea Gail
     ("M4-1", "M4", "Soriano, Andrea Gail", "Edge & Infra Lead", "System & Testing",
      "Verify Docker / Odoo 19 & Hub Health Monitoring",
      "Check Hub Middleware and Odoo 19 ERP status indicators (GET /api/health) and confirm Docker Compose environment readiness."),
@@ -91,8 +92,6 @@ DEFAULT_CHECKLIST = [
     ("M4-3", "M4", "Soriano, Andrea Gail", "Edge & Infra Lead", "Documentation & Presentation",
      "Complete Section 5.2 Error Recovery & Section 5.3 Tech Stack",
      "Document retry/DLQ runbook and Docker deployment architecture in the Finals PDF, record M4's video segment, and submit Peer Feedback Form."),
-
-    # M5 - Pamesa, Phoebe
     ("M5-1", "M5", "Pamesa, Phoebe", "Reconciliation & UAT Lead", "System & Testing",
      "Verify Daily Branch Reconciliation (FR-12 / PHP 0.00 Variance)",
      "Open Products & Recon after running sales and capture screenshot showing POS Total = Odoo ERP Total (Variance: PHP 0.00)."),
@@ -102,8 +101,6 @@ DEFAULT_CHECKLIST = [
     ("M5-3", "M5", "Pamesa, Phoebe", "Reconciliation & UAT Lead", "Documentation & Presentation",
      "Complete Section 1 Business Context, UAT Sign-Off & Presentation",
      "Ensure Executive Summary & Scope align with the Midterm study in the Finals PDF, record M5's video part, and submit Peer Feedback Form."),
-
-    # M6 - Duyugan, Aniewent Sharbel
     ("M6-1", "M6", "Duyugan, Aniewent Sharbel", "Testing & Security Lead", "System & Testing",
      "Verify NFR-01 Auth Security (HTTP 401) & NFR-02 Latency (<5s)",
      "Test an unauthenticated call (expects HTTP 401), confirm zero hardcoded secrets in GitHub, and verify average latency is under 5,000 ms."),
@@ -115,19 +112,15 @@ DEFAULT_CHECKLIST = [
      "Ensure all 6 members appear in the recorded video (<30 mins), upload to Google Drive/YouTube, and submit PDF + Peer Feedback Forms on time."),
 ]
 
-app = FastAPI(
-    title="Angel's Pizza Integration Hub (INT-01 / INT-04)",
-    version="1.1.0",
-    description="Hub-and-spoke FastAPI middleware bridging Micro Technologies POS to Odoo 19 ERP.",
-)
-
 
 # ---------------------------------------------------------------------------
-# Database Initialization
+# Database Initialization (WAL Mode + Busy Timeout — Prevents DB Locks)
 # ---------------------------------------------------------------------------
 def get_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA busy_timeout=15000;")
     return conn
 
 
@@ -166,6 +159,8 @@ def init_db() -> None:
             total_amount REAL NOT NULL,
             odoo_order_id INTEGER,
             odoo_order_name TEXT,
+            odoo_state TEXT DEFAULT 'sale',
+            delivery_state TEXT DEFAULT 'done',
             status TEXT NOT NULL,
             latency_ms REAL DEFAULT 0.0,
             payload_json TEXT NOT NULL,
@@ -219,6 +214,12 @@ def init_db() -> None:
         """
     )
 
+    cols = {r["name"] for r in cur.execute("PRAGMA table_info(sales_ledger)").fetchall()}
+    if "odoo_state" not in cols:
+        cur.execute("ALTER TABLE sales_ledger ADD COLUMN odoo_state TEXT DEFAULT 'sale'")
+    if "delivery_state" not in cols:
+        cur.execute("ALTER TABLE sales_ledger ADD COLUMN delivery_state TEXT DEFAULT 'done'")
+
     for task in DEFAULT_CHECKLIST:
         cur.execute(
             """
@@ -245,7 +246,6 @@ def normalize_name(text: str) -> str:
 
 
 def parse_pos_datetime(raw_dt: str) -> str:
-    """FR-02 / M-6: Convert local POS timestamps without timezone to ISO-8601 +08:00."""
     raw = (raw_dt or "").strip()
     if not raw:
         raise ValueError("Missing pos_datetime")
@@ -285,30 +285,32 @@ def log_audit(
     source_system: str = "MicroTech-POS-00123",
     target_system: str = "Odoo-19-ERP",
 ) -> None:
-    conn = get_db()
-    conn.execute(
-        """
-        INSERT INTO audit_log
-        (timestamp, correlation_id, source_system, target_system, status, http_status, latency_ms, error_detail)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            now_ph_iso(),
-            correlation_id,
-            source_system,
-            target_system,
-            status,
-            http_status,
-            round(latency_ms, 1),
-            error_detail,
-        ),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        conn = get_db()
+        conn.execute(
+            """
+            INSERT INTO audit_log
+            (timestamp, correlation_id, source_system, target_system, status, http_status, latency_ms, error_detail)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                now_ph_iso(),
+                correlation_id,
+                source_system,
+                target_system,
+                status,
+                http_status,
+                round(latency_ms, 1),
+                error_detail,
+            ),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
 
 
 def verify_store_token(authorization: Optional[str] = Header(default=None)) -> str:
-    """NFR-01: Authenticated Bearer token access; no hardcoded credentials."""
     if not authorization or not authorization.lower().startswith("bearer "):
         log_audit(f"AUTH-{uuid.uuid4().hex[:8]}", "UNAUTHORIZED", 401, 0.0, "Missing Bearer token")
         raise HTTPException(status_code=401, detail="Missing or invalid Authorization Bearer token.")
@@ -324,7 +326,7 @@ def verify_store_token(authorization: Optional[str] = Header(default=None)) -> s
     else:
         raise HTTPException(
             status_code=500,
-            detail="Server misconfigured: STORE_API_TOKEN is not set in environment variables.",
+            detail="Server misconfigured: STORE_API_TOKEN is not set in .env.",
         )
     return token
 
@@ -374,16 +376,22 @@ def build_checklist_payload(conn: sqlite3.Connection) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Odoo 19 JSON-2 API Client (with Demo Mode fallback)
+# Fast, Anti-Freeze Odoo 19 JSON-2 API Client (with Demo Mode fallback)
 # ---------------------------------------------------------------------------
-async def call_odoo(model: str, method: str, payload: Dict[str, Any], simulate_outage: bool = False) -> Any:
+async def call_odoo(
+    model: str,
+    method: str,
+    payload: Dict[str, Any],
+    simulate_outage: bool = False,
+    timeout_sec: float = 5.0,
+) -> Any:
     global _demo_order_seq
 
     if simulate_outage:
         raise httpx.ConnectError("Simulated ERP outage (TC-05)")
 
     if DEMO_MODE:
-        await asyncio.sleep(0.18)
+        await asyncio.sleep(0.12)
         if model == "product.product" and method == "search_read":
             return _demo_products
         if model == "res.partner" and method == "search_read":
@@ -405,10 +413,17 @@ async def call_odoo(model: str, method: str, payload: Dict[str, Any], simulate_o
                 if oid in _demo_orders:
                     _demo_orders[oid]["state"] = "sale"
             return True
-        if model == "sale.order" and method == "read":
+        if model == "sale.order" and method in ("read", "search_read"):
             ids = payload.get("ids", [])
-            return [{"id": oid, "name": _demo_orders.get(oid, {}).get("name", f"S{oid:05d}")} for oid in ids]
+            if not ids:
+                return [{"id": oid, "name": v["name"], "state": v["state"], "picking_ids": [oid]} for oid, v in _demo_orders.items()]
+            return [{"id": oid, "name": _demo_orders.get(oid, {}).get("name", f"S{oid:05d}"), "state": "sale", "picking_ids": [oid]} for oid in ids]
+        if model == "stock.picking" and method == "search_read":
+            return [{"id": 1, "state": "done"}]
         return True
+
+    if not ODOO_API_KEY:
+        raise ValueError("ODOO_API_KEY is empty in .env. Generate an API Key in Odoo 19 -> My Profile -> Account Security.")
 
     url = f"{ODOO_URL}/json/2/{model}/{method}"
     headers = {
@@ -416,10 +431,15 @@ async def call_odoo(model: str, method: str, payload: Dict[str, Any], simulate_o
         "X-Odoo-Database": ODOO_DB,
         "Content-Type": "application/json",
     }
-    async with httpx.AsyncClient(timeout=8.0) as client:
+    timeout = httpx.Timeout(timeout_sec, connect=2.5)
+    async with httpx.AsyncClient(timeout=timeout) as client:
         resp = await client.post(url, headers=headers, json=payload)
+        if resp.status_code == 401:
+            raise ValueError(f"Odoo 19 rejected ODOO_API_KEY (HTTP 401) for DB '{ODOO_DB}'.")
+        if resp.status_code == 404:
+            raise ValueError(f"Odoo 19 endpoint or DB '{ODOO_DB}' not found (HTTP 404) at {url}.")
         if resp.status_code >= 500:
-            raise httpx.HTTPStatusError(f"Odoo {resp.status_code}", request=resp.request, response=resp)
+            raise httpx.HTTPStatusError(f"Odoo {resp.status_code}: {resp.text[:180]}", request=resp.request, response=resp)
         if resp.status_code >= 400:
             raise ValueError(f"Odoo API error ({resp.status_code}): {resp.text[:250]}")
         return resp.json()
@@ -431,16 +451,148 @@ async def call_odoo_with_retry(
     payload: Dict[str, Any],
     simulate_outage: bool = False,
 ) -> Any:
-    delays = [0.4, 0.8, 1.2]
+    delays = [0.3, 0.6, 0.9]
     last_err: Optional[Exception] = None
     for attempt in range(len(delays) + 1):
         try:
-            return await call_odoo(model, method, payload, simulate_outage=simulate_outage)
+            return await call_odoo(model, method, payload, simulate_outage=simulate_outage, timeout_sec=5.0)
         except (httpx.ConnectError, httpx.TimeoutException, httpx.HTTPStatusError) as exc:
             last_err = exc
             if attempt < len(delays):
                 await asyncio.sleep(delays[attempt])
-    raise ConnectionError(f"Odoo 19 unreachable after 3 retries: {last_err}")
+    raise ConnectionError(f"Odoo 19 unreachable after 3 retries ({ODOO_URL}, DB={ODOO_DB}): {last_err}")
+
+
+# ---------------------------------------------------------------------------
+# Real-Time Bidirectional Sync Engine
+# ---------------------------------------------------------------------------
+async def perform_product_sync(trigger_source: str = "Manual-Sync") -> Dict[str, Any]:
+    start = time.perf_counter()
+    items = await call_odoo(
+        "product.product",
+        "search_read",
+        {
+            "domain": [["sale_ok", "=", True]],
+            "fields": ["id", "name", "list_price", "default_code"],
+            "limit": 200,
+        },
+        timeout_sec=5.0,
+    )
+
+    conn = get_db()
+    ts = now_ph_iso()
+    for p in items:
+        pid = int(p["id"])
+        name = str(p.get("name", ""))
+        norm = normalize_name(name)
+        price = float(p.get("list_price") or 0.0)
+        code = str(p.get("default_code") or "")
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO products (odoo_id, name, normalized_name, list_price, default_code, synced_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (pid, name, norm, price, code, ts),
+        )
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO cross_reference (pos_name_norm, pos_name_raw, odoo_product_id, odoo_product_name)
+            VALUES (?, ?, ?, ?)
+            """,
+            (norm, name, pid, name),
+        )
+    conn.commit()
+    conn.close()
+
+    elapsed = (time.perf_counter() - start) * 1000
+    _realtime_state["last_sync_at"] = ts
+    _realtime_state["last_sync_status"] = f"OK ({len(items)} SKUs via {trigger_source})"
+    _realtime_state["odoo_error"] = ""
+    return {"status": "synced", "count": len(items), "latency_ms": round(elapsed, 1), "demo_mode": DEMO_MODE}
+
+
+async def refresh_live_odoo_order_states() -> None:
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT idempotency_key, odoo_order_id FROM sales_ledger WHERE odoo_order_id IS NOT NULL ORDER BY created_at DESC LIMIT 25"
+    ).fetchall()
+    conn.close()
+
+    order_ids = [int(r["odoo_order_id"]) for r in rows if r["odoo_order_id"]]
+    if not order_ids:
+        return
+
+    orders = await call_odoo(
+        "sale.order",
+        "search_read",
+        {"domain": [["id", "in", order_ids]], "fields": ["id", "name", "state", "picking_ids"]},
+        timeout_sec=4.0,
+    )
+    order_map = {int(o["id"]): o for o in orders}
+
+    all_picking_ids: List[int] = []
+    for o in orders:
+        pids = o.get("picking_ids") or []
+        if isinstance(pids, list):
+            all_picking_ids.extend(int(x) for x in pids)
+
+    picking_state_map: Dict[int, str] = {}
+    if all_picking_ids:
+        try:
+            pickings = await call_odoo(
+                "stock.picking",
+                "search_read",
+                {"domain": [["id", "in", all_picking_ids]], "fields": ["id", "state"]},
+                timeout_sec=4.0,
+            )
+            picking_state_map = {int(pk["id"]): str(pk.get("state", "assigned")) for pk in pickings}
+        except Exception:
+            pass
+
+    conn = get_db()
+    for oid, odata in order_map.items():
+        ostate = str(odata.get("state", "sale"))
+        pids = odata.get("picking_ids") or []
+        dstate = "none"
+        if isinstance(pids, list) and pids:
+            states = [picking_state_map.get(int(pid), "ready") for pid in pids]
+            dstate = "done" if all(s == "done" for s in states) else states[0]
+        conn.execute(
+            "UPDATE sales_ledger SET odoo_order_name = ?, odoo_state = ?, delivery_state = ? WHERE odoo_order_id = ?",
+            (str(odata.get("name", f"S{oid:05d}")), ostate, dstate, oid),
+        )
+    conn.commit()
+    conn.close()
+
+
+async def realtime_sync_worker() -> None:
+    await asyncio.sleep(1.5)
+    while True:
+        try:
+            await perform_product_sync(trigger_source="Realtime-Worker")
+            await refresh_live_odoo_order_states()
+            _realtime_state["sync_cycles"] += 1
+        except Exception as exc:
+            _realtime_state["last_sync_status"] = "Waiting for Odoo 19"
+            _realtime_state["odoo_error"] = str(exc)
+        await asyncio.sleep(REALTIME_SYNC_INTERVAL_SEC)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(realtime_sync_worker())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(
+    title="Angel's Pizza Integration Hub (INT-01 / INT-04)",
+    version="1.2.1",
+    description="Real-time hub-and-spoke FastAPI middleware bridging Micro Technologies POS to Odoo 19 ERP.",
+    lifespan=lifespan,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -471,8 +623,14 @@ class ExceptionMapIn(BaseModel):
     odoo_product_id: int
 
 
+class OdooWebhookIn(BaseModel):
+    event: str = "product.updated"
+    model: str = "product.product"
+    record_id: Optional[int] = None
+
+
 # ---------------------------------------------------------------------------
-# Core Mapping & Sales Processing
+# Core Mapping & Sales Processing (DB Connections Closed Before Network Awaits)
 # ---------------------------------------------------------------------------
 def lookup_product(conn: sqlite3.Connection, raw_name: str) -> Optional[sqlite3.Row]:
     norm = normalize_name(raw_name)
@@ -489,7 +647,6 @@ def lookup_product(conn: sqlite3.Connection, raw_name: str) -> Optional[sqlite3.
 
 
 def group_combo_lines(lines: List[SaleLineIn]) -> List[Dict[str, Any]]:
-    """M-3 / FR-05: Group 0.00 component lines under their priced parent line."""
     grouped: List[Dict[str, Any]] = []
     current_parent: Optional[str] = None
     for line in lines:
@@ -540,14 +697,27 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
 
     idem_key = f"{payload.branch_code.strip()}-{payload.or_no.strip()}"
     corr_id = idem_key
-    conn = get_db()
 
-    # 2. Idempotency Check (FR-05 / TC-04) & Update Path (TC-02)
-    existing = conn.execute(
+    # Check if product cache is empty (close DB immediately after check)
+    conn = get_db()
+    prod_count = conn.execute("SELECT COUNT(*) AS c FROM products").fetchone()["c"]
+    conn.close()
+
+    if prod_count == 0 and not payload.simulate_outage:
+        try:
+            await perform_product_sync(trigger_source="Auto-Pre-Sale")
+        except Exception:
+            pass
+
+    # 2. Idempotency Check + Mapping (open DB, finish reads/writes, close DB BEFORE calling Odoo)
+    conn = get_db()
+    existing_row = conn.execute(
         "SELECT * FROM sales_ledger WHERE idempotency_key = ?", (idem_key,)
     ).fetchone()
+    existing = dict(existing_row) if existing_row else None
 
     if existing and not payload.update_existing:
+        conn.close()
         elapsed = (time.perf_counter() - start) * 1000
         log_audit(
             corr_id,
@@ -556,7 +726,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             elapsed,
             f"Duplicate prevented for key {idem_key} (Odoo Order {existing['odoo_order_name']})",
         )
-        conn.close()
         return {
             "status": "duplicate",
             "idempotency_key": idem_key,
@@ -566,7 +735,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             "message": "Duplicate transaction safely ignored (FR-05 Idempotency).",
         }
 
-    # 3. Map Free-Text POS Lines + Combo Grouping
     grouped_lines = group_combo_lines(payload.lines)
     mapped_order_lines = []
     unmapped_items = []
@@ -604,12 +772,12 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         total_amount += float(item["qty"]) * float(item["unit_price"])
 
     conn.commit()
+    conn.close()
 
     if not mapped_order_lines:
         elapsed = (time.perf_counter() - start) * 1000
         err = f"All items unmapped and routed to Exception Queue: {', '.join(unmapped_items)}"
         log_audit(corr_id, "EXCEPTION_QUEUED", 202, elapsed, err)
-        conn.close()
         return {
             "status": "exception_queued",
             "idempotency_key": idem_key,
@@ -618,7 +786,9 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             "message": err,
         }
 
-    # 4. Post or Update in Odoo 19
+    # 3. Post or Update in Odoo 19 (zero SQLite locks held during network calls)
+    odoo_state = "sale" if AUTO_CONFIRM_ORDERS else "draft"
+    delivery_state = "ready"
     try:
         partners = await call_odoo_with_retry(
             "res.partner",
@@ -633,9 +803,9 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             f"Time: {iso_dt} | Tender: {payload.tender_type} | Cashier: {payload.cashier}"
         )
 
-        if existing and payload.update_existing and existing["odoo_order_id"]:
+        if existing and payload.update_existing and existing.get("odoo_order_id"):
             odoo_order_id = int(existing["odoo_order_id"])
-            odoo_order_name = existing["odoo_order_name"] or f"SO-{odoo_order_id}"
+            odoo_order_name = existing.get("odoo_order_name") or f"SO-{odoo_order_id}"
             await call_odoo_with_retry(
                 "sale.order",
                 "write",
@@ -677,10 +847,15 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             read_res = await call_odoo_with_retry(
                 "sale.order",
                 "read",
-                {"ids": [odoo_order_id], "fields": ["name"]},
+                {"ids": [odoo_order_id], "fields": ["name", "state"]},
                 simulate_outage=payload.simulate_outage,
             )
-            odoo_order_name = read_res[0]["name"] if read_res else f"S{odoo_order_id:05d}"
+            if isinstance(read_res, list) and read_res:
+                odoo_order_name = read_res[0].get("name", f"S{odoo_order_id:05d}")
+                if read_res[0].get("state"):
+                    odoo_state = str(read_res[0]["state"])
+            else:
+                odoo_order_name = f"S{odoo_order_id:05d}"
             action_status = "posted"
 
     except ConnectionError as exc:
@@ -689,6 +864,7 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         if not from_dlq:
             clean_payload = payload.model_dump()
             clean_payload["simulate_outage"] = False
+            conn = get_db()
             conn.execute(
                 """
                 INSERT INTO dlq (idempotency_key, correlation_id, payload_json, error_detail, retry_count, status, created_at)
@@ -697,18 +873,18 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
                 (idem_key, corr_id, json.dumps(clean_payload), err_msg, now_ph_iso()),
             )
             conn.commit()
+            conn.close()
         log_audit(corr_id, "DLQ_ROUTED", 503, elapsed, err_msg)
-        conn.close()
         raise HTTPException(status_code=503, detail=f"Odoo 19 unavailable. Saved to Dead-Letter Queue. ({err_msg})")
     except Exception as exc:
         elapsed = (time.perf_counter() - start) * 1000
         log_audit(corr_id, "ERP_ERROR", 502, elapsed, str(exc))
-        conn.close()
         raise HTTPException(status_code=502, detail=str(exc))
 
+    # 4. Save Result to Sales Ledger
     elapsed = (time.perf_counter() - start) * 1000
     ts_now = now_ph_iso()
-
+    conn = get_db()
     if existing and payload.update_existing:
         conn.execute(
             """
@@ -730,8 +906,8 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             """
             INSERT OR REPLACE INTO sales_ledger
             (idempotency_key, branch_code, or_no, txn_no, pos_datetime_iso, tender_type, total_amount,
-             odoo_order_id, odoo_order_name, status, latency_ms, payload_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, ?, ?)
+             odoo_order_id, odoo_order_name, odoo_state, delivery_state, status, latency_ms, payload_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, ?, ?)
             """,
             (
                 idem_key,
@@ -743,6 +919,8 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
                 round(total_amount, 2),
                 odoo_order_id,
                 odoo_order_name,
+                odoo_state,
+                delivery_state,
                 round(elapsed, 1),
                 json.dumps(payload.model_dump()),
                 ts_now,
@@ -751,6 +929,11 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         )
     conn.commit()
     conn.close()
+
+    try:
+        await refresh_live_odoo_order_states()
+    except Exception:
+        pass
 
     audit_status = "UPDATED" if action_status == "updated" else "POSTED"
     detail = f"Odoo Order {odoo_order_name} (ID {odoo_order_id}) | Total PHP {total_amount:.2f}"
@@ -764,6 +947,7 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         "pos_datetime_iso": iso_dt,
         "odoo_order_id": odoo_order_id,
         "odoo_order_name": odoo_order_name,
+        "odoo_direct_url": f"{ODOO_BROWSER_URL}/odoo/sales/{odoo_order_id}",
         "total_amount": round(total_amount, 2),
         "unmapped_items": unmapped_items,
         "latency_ms": round(elapsed, 1),
@@ -781,13 +965,12 @@ async def serve_dashboard() -> FileResponse:
 
 @app.get("/api/health", tags=["System & Monitoring"])
 async def health_check() -> Dict[str, Any]:
-    """Check if the FastAPI Hub and Odoo 19 ERP are online."""
     odoo_ok = False
     if DEMO_MODE:
         odoo_ok = True
     else:
         try:
-            async with httpx.AsyncClient(timeout=2.5) as client:
+            async with httpx.AsyncClient(timeout=2.0) as client:
                 r = await client.get(f"{ODOO_URL}/web/health")
                 odoo_ok = r.status_code < 500
         except Exception:
@@ -797,67 +980,53 @@ async def health_check() -> Dict[str, Any]:
         "hub_online": True,
         "odoo_online": odoo_ok,
         "demo_mode": DEMO_MODE,
-        "odoo_url": ODOO_URL,
+        "odoo_url": ODOO_BROWSER_URL,
+        "odoo_db": ODOO_DB,
+        "realtime": _realtime_state,
         "timestamp": now_ph_iso(),
     }
 
 
 @app.post("/api/sync-products", tags=["Master Data (FR-02)"])
 async def sync_products(_: str = Depends(verify_store_token)) -> Dict[str, Any]:
-    """Pull sellable Product Master records from Odoo 19 into the Hub cross-reference database."""
-    start = time.perf_counter()
     corr_id = f"SYNC-{uuid.uuid4().hex[:6].upper()}"
     try:
-        items = await call_odoo_with_retry(
-            "product.product",
-            "search_read",
-            {
-                "domain": [["sale_ok", "=", True]],
-                "fields": ["id", "name", "list_price", "default_code"],
-                "limit": 200,
-            },
+        res = await perform_product_sync(trigger_source="Manual-Button")
+        await refresh_live_odoo_order_states()
+        log_audit(
+            corr_id,
+            "SYNCED",
+            200,
+            res["latency_ms"],
+            f"Synced {res['count']} sellable products from Odoo 19 ({ODOO_DB})",
+            "Odoo-19-ERP",
+            "Hub-Product-Master",
         )
+        return res
     except Exception as exc:
-        elapsed = (time.perf_counter() - start) * 1000
-        log_audit(corr_id, "SYNC_FAILED", 503, elapsed, str(exc), "Odoo-19-ERP", "Hub-Product-Master")
-        raise HTTPException(status_code=503, detail=f"Failed to sync products from Odoo 19: {exc}")
+        log_audit(corr_id, "SYNC_FAILED", 503, 0.0, str(exc), "Odoo-19-ERP", "Hub-Product-Master")
+        raise HTTPException(status_code=503, detail=str(exc))
 
-    conn = get_db()
-    ts = now_ph_iso()
-    for p in items:
-        pid = int(p["id"])
-        name = str(p.get("name", ""))
-        norm = normalize_name(name)
-        price = float(p.get("list_price") or 0.0)
-        code = str(p.get("default_code") or "")
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO products (odoo_id, name, normalized_name, list_price, default_code, synced_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (pid, name, norm, price, code, ts),
-        )
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO cross_reference (pos_name_norm, pos_name_raw, odoo_product_id, odoo_product_name)
-            VALUES (?, ?, ?, ?)
-            """,
-            (norm, name, pid, name),
-        )
-    conn.commit()
-    conn.close()
 
+@app.post("/v1/webhooks/odoo", tags=["Real-Time Odoo Webhooks (INT-04)"])
+async def receive_odoo_webhook(
+    hook: OdooWebhookIn,
+    _: str = Depends(verify_store_token),
+) -> Dict[str, Any]:
+    start = time.perf_counter()
+    res = await perform_product_sync(trigger_source=f"Webhook:{hook.event}")
+    await refresh_live_odoo_order_states()
     elapsed = (time.perf_counter() - start) * 1000
     log_audit(
-        corr_id,
-        "SYNCED",
+        f"HOOK-{uuid.uuid4().hex[:6].upper()}",
+        "WEBHOOK_SYNC",
         200,
         elapsed,
-        f"Synced {len(items)} sellable products from Odoo 19",
-        "Odoo-19-ERP",
-        "Hub-Product-Master",
+        f"Instant Odoo webhook ({hook.event}) synced {res['count']} products",
+        "Odoo-19-Webhook",
+        "Hub-Middleware",
     )
-    return {"status": "synced", "count": len(items), "latency_ms": round(elapsed, 1), "demo_mode": DEMO_MODE}
+    return {"status": "processed", "event": hook.event, "synced_products": res["count"], "latency_ms": round(elapsed, 1)}
 
 
 @app.post("/v1/sales", tags=["POS Sales Ingestion (INT-01)"])
@@ -865,14 +1034,17 @@ async def ingest_sale(
     payload: SalePayloadIn,
     _: str = Depends(verify_store_token),
 ) -> Dict[str, Any]:
-    """Receive a canonical POS sale, validate, map items, group combos, and post/update in Odoo 19."""
-    check_rate_limit()
-    return await process_sale(payload, from_dlq=False)
+    try:
+        check_rate_limit()
+        return await process_sale(payload, from_dlq=False)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
 
 
 @app.post("/api/dlq/{dlq_id}/replay", tags=["Error Recovery (FR-04)"])
 async def replay_dlq(dlq_id: int, _: str = Depends(verify_store_token)) -> Dict[str, Any]:
-    """Replay a failed transaction stored in the Dead-Letter Queue once Odoo 19 is reachable."""
     conn = get_db()
     row = conn.execute("SELECT * FROM dlq WHERE id = ?", (dlq_id,)).fetchone()
     if not row:
@@ -898,7 +1070,6 @@ async def map_exception(
     body: ExceptionMapIn,
     _: str = Depends(verify_store_token),
 ) -> Dict[str, Any]:
-    """Map an unmapped free-text POS item in the Exception Queue to a valid Odoo 19 Product ID."""
     conn = get_db()
     exc_row = conn.execute("SELECT * FROM exception_queue WHERE id = ?", (exc_id,)).fetchone()
     prod_row = conn.execute("SELECT * FROM products WHERE odoo_id = ?", (body.odoo_product_id,)).fetchone()
@@ -931,7 +1102,6 @@ async def map_exception(
 
 @app.get("/api/checklist", tags=["Team Task Hub (No Login)"])
 async def get_team_checklist() -> Dict[str, Any]:
-    """Fetch real-time shared team checklist progress for M1-M6 (no login required)."""
     conn = get_db()
     data = build_checklist_payload(conn)
     conn.close()
@@ -940,7 +1110,6 @@ async def get_team_checklist() -> Dict[str, Any]:
 
 @app.post("/api/checklist/{task_id}/toggle", tags=["Team Task Hub (No Login)"])
 async def toggle_checklist_task(task_id: str) -> Dict[str, Any]:
-    """Toggle a checklist item's completion state in real time (no login required)."""
     conn = get_db()
     row = conn.execute("SELECT completed FROM team_checklist WHERE id = ?", (task_id,)).fetchone()
     if not row:
@@ -961,7 +1130,6 @@ async def toggle_checklist_task(task_id: str) -> Dict[str, Any]:
 
 @app.get("/api/dashboard-data", tags=["System & Monitoring"])
 async def dashboard_data() -> Dict[str, Any]:
-    """Return live KPIs, reconciliation summary, audit logs, queues, and team checklist summary."""
     conn = get_db()
     sales = [dict(r) for r in conn.execute("SELECT * FROM sales_ledger ORDER BY created_at DESC LIMIT 50").fetchall()]
     audits = [dict(r) for r in conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 60").fetchall()]
@@ -970,6 +1138,10 @@ async def dashboard_data() -> Dict[str, Any]:
     prods = [dict(r) for r in conn.execute("SELECT * FROM products ORDER BY odoo_id ASC").fetchall()]
     checklist = build_checklist_payload(conn)
     conn.close()
+
+    for s in sales:
+        oid = s.get("odoo_order_id")
+        s["odoo_direct_url"] = f"{ODOO_BROWSER_URL}/odoo/sales/{oid}" if oid else ""
 
     pos_total = round(sum(float(s["total_amount"]) for s in sales), 2)
     erp_total = round(sum(float(s["total_amount"]) for s in sales if s["odoo_order_id"]), 2)
@@ -981,6 +1153,9 @@ async def dashboard_data() -> Dict[str, Any]:
 
     return {
         "demo_mode": DEMO_MODE,
+        "odoo_url": ODOO_BROWSER_URL,
+        "odoo_db": ODOO_DB,
+        "realtime": _realtime_state,
         "kpis": {
             "posted_sales": len(sales),
             "avg_latency_ms": avg_latency,
@@ -1006,7 +1181,6 @@ async def dashboard_data() -> Dict[str, Any]:
 
 @app.post("/api/reset", tags=["System & Monitoring"])
 async def reset_logs(_: str = Depends(verify_store_token)) -> Dict[str, Any]:
-    """Clear sales ledger, audit logs, DLQ, and exception queue (keeps products & team checklist)."""
     conn = get_db()
     conn.executescript(
         """
