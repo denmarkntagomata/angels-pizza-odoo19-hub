@@ -175,6 +175,7 @@
       background: #FAFAFA;
       padding: 7px 6px;
       border-radius: 6px;
+      cursor: pointer;
     }
     .footer-link:hover { background: #F4F4F5; }
 
@@ -578,7 +579,7 @@
           Realtime Sync: Connecting...
         </div>
         <div class="footer-links">
-          <a class="footer-link" id="linkOdoo" href="http://localhost:8069/odoo/sales" target="_blank">Odoo 19 ERP</a>
+          <a class="footer-link" id="linkOdoo" href="http://localhost:8069/odoo/sales" target="_blank" onclick="handleOdooLinkClick(event)">Odoo 19 ERP</a>
           <a class="footer-link" href="/docs" target="_blank">OpenAPI Docs</a>
         </div>
       </div>
@@ -891,7 +892,7 @@
             <div class="visual-card">
               <span class="visual-tag">BOTTOM-LEFT DOTS</span>
               <h4>Live System Health</h4>
-              <p><strong>Green</strong> = service reachable. Shows live background sync cycle status plus 1-click links to Odoo 19 and <code>/docs</code>.</p>
+              <p><strong>Green</strong> = service reachable. Shows live background sync cycle status plus 1-click links to Simulated/Local ERP and <code>/docs</code>.</p>
             </div>
             <div class="visual-card">
               <span class="visual-tag">POS &amp; OVERVIEW</span>
@@ -1190,7 +1191,6 @@
 
       out.textContent = `Executing ${tcId}...`;
       try {
-        // Auto-seed TC-01 first if TC-02 or TC-04 is clicked on a fresh container
         const hasBaseOrder = cachedSales.some(s => s.idempotency_key === "00123-001-00-00012199");
         if ((tcId === "TC-02" || tcId === "TC-04") && !hasBaseOrder) {
           const seedRes = await fetch("/v1/sales", {
@@ -1379,6 +1379,14 @@
       `).join("");
     }
 
+    function handleOdooLinkClick(e) {
+      if (isDemoMode) {
+        e.preventDefault();
+        jumpToTab("tab-recon");
+        alert("Cloud Demo Mode Active: Odoo 19 ERP is simulated in this cloud preview. View synced SKUs and ERP totals here in Products & Recon!");
+      }
+    }
+
     async function refreshHealth() {
       try {
         const res = await fetch("/api/health");
@@ -1391,7 +1399,17 @@
         document.getElementById("statusOdoo").innerHTML = h.odoo_online
           ? `<span class="dot dot-ok"></span>${isDemoMode ? "Simulated" : "Online"}`
           : '<span class="dot dot-err"></span>Offline';
-        if (h.odoo_url) document.getElementById("linkOdoo").href = h.odoo_url + "/odoo/sales";
+
+        const odooLink = document.getElementById("linkOdoo");
+        if (isDemoMode) {
+          odooLink.href = "#";
+          odooLink.removeAttribute("target");
+          odooLink.textContent = "Simulated ERP";
+        } else {
+          odooLink.href = (h.odoo_url || "http://localhost:8069") + "/odoo/sales";
+          odooLink.target = "_blank";
+          odooLink.textContent = "Odoo 19 ERP";
+        }
 
         const rt = h.realtime || {};
         document.getElementById("realtimeMeta").innerHTML =
