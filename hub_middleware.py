@@ -19,19 +19,35 @@ from pydantic import BaseModel
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env", override=True)
 
+
+def _clean_secret(val: str) -> str:
+    """Strip accidental quotes, invisible whitespace, or 'Bearer ' prefix."""
+    cleaned = re.sub(r"[\u200B-\u200D\uFEFF\u00A0\r\n]", "", (val or "")).strip()
+    cleaned = cleaned.strip('"').strip("'").strip()
+    if cleaned.lower().startswith("bearer "):
+        cleaned = cleaned.split(" ", 1)[1].strip()
+    return cleaned
+
+
 # ---------------------------------------------------------------------------
 # Configuration (NFR-01 & NFR-04: Externalized via .env / Cloud Env Vars)
 # ---------------------------------------------------------------------------
-STORE_API_TOKEN = os.getenv("STORE_API_TOKEN", "").strip()
-RAW_ODOO_URL = os.getenv("ODOO_URL", "http://127.0.0.1:8069").rstrip("/")
+STORE_API_TOKEN = _clean_secret(os.getenv("STORE_API_TOKEN", ""))
+RAW_ODOO_URL = os.getenv("ODOO_URL", "http://127.0.0.1:8069").strip().strip('"').strip("'").rstrip("/")
 ODOO_BROWSER_URL = RAW_ODOO_URL
 ODOO_URL = RAW_ODOO_URL.replace("://localhost:", "://127.0.0.1:")
-ODOO_DB = os.getenv("ODOO_DB", "angels_pizza_erp").strip()
-ODOO_API_KEY = os.getenv("ODOO_API_KEY", "").strip()
+ODOO_DB = os.getenv("ODOO_DB", "angels_pizza_erp").strip().strip('"').strip("'")
+ODOO_API_KEY = _clean_secret(os.getenv("ODOO_API_KEY", ""))
 AUTO_CONFIRM_ORDERS = os.getenv("AUTO_CONFIRM_ORDERS", "true").lower() == "true"
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 DB_PATH = os.getenv("DB_PATH", str(BASE_DIR / "hub_ledger.db"))
 REALTIME_SYNC_INTERVAL_SEC = int(os.getenv("REALTIME_SYNC_INTERVAL_SEC", "15"))
+
+# Permanent Cloud Persistence for Team Checklist (Survives Container Sleep)
+GITHUB_GIST_ID = _clean_secret(os.getenv("GITHUB_GIST_ID", ""))
+GITHUB_TOKEN = _clean_secret(os.getenv("GITHUB_TOKEN", ""))
+_gist_filename = "pizzolar_checklist.json"
+_checklist_cloud_status = "github-gist" if (GITHUB_GIST_ID and GITHUB_TOKEN) else "ephemeral-local"
 
 PH_TZ = timezone(timedelta(hours=8))
 
@@ -114,7 +130,7 @@ DEFAULT_CHECKLIST = [
 
 
 # ---------------------------------------------------------------------------
-# Database Initialization (WAL Mode + Busy Timeout — Prevents DB Locks)
+# Database Initialization (WAL Mode + Busy Timeout)
 # ---------------------------------------------------------------------------
 def get_db() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=15.0)
@@ -238,6 +254,95 @@ init_db()
 
 
 # ---------------------------------------------------------------------------
+# Permanent Cloud Checklist Persistence (GitHub Gist Sync)
+# ---------------------------------------------------------------------------
+def _gist_headers() -> Dict[str, str]:
+    return {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+async def pull_checklist_from_gist() -> bool:
+    global _gist_filename, _checklist_cloud_status
+    if not (GITHUB_GIST_ID and GITHUB_TOKEN):
+        return False
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(f"https://api.github.com/gists/{GITHUB_GIST_ID}", headers=_gist_headers())
+            if resp.status_code != 200:
+                _checklist_cloud_status = f"gist-error-{resp.status_code}"
+                return False
+
+            data = resp.json()
+            files = data.get("files") or {}
+            if not files:
+                return False
+
+            chosen_key = "pizzolar_checklist.json" if "pizzolar_checklist.json" in files else next(iter(files.keys()))
+            _gist_filename = chosen_key
+            raw_content = files[chosen_key].get("content", "{}").strip()
+            parsed = json.loads(raw_content or "{}")
+            saved_map = parsed.get("tasks", parsed) if isinstance(parsed, dict) else {}
+
+            if isinstance(saved_map, dict) and saved_map:
+                conn = get_db()
+                for tid, state in saved_map.items():
+                    if isinstance(state, dict):
+                        comp = 1 if state.get("completed") else 0
+                        upd = str(state.get("updated_at") or "")
+                        conn.execute(
+                            "UPDATE team_checklist SET completed = ?, updated_at = ? WHERE id = ?",
+                            (comp, upd, tid),
+                        )
+                conn.commit()
+                conn.close()
+
+            _checklist_cloud_status = "github-gist"
+            return True
+    except Exception:
+        _checklist_cloud_status = "gist-unreachable"
+        return False
+
+
+async def push_checklist_to_gist(checklist_payload: Dict[str, Any]) -> bool:
+    global _checklist_cloud_status
+    if not (GITHUB_GIST_ID and GITHUB_TOKEN):
+        return False
+
+    compact_tasks = {
+        t["id"]: {
+            "completed": bool(t["completed"]),
+            "updated_at": t.get("updated_at") or "",
+        }
+        for t in checklist_payload.get("tasks", [])
+    }
+    body_obj = {
+        "updated_at": now_ph_iso(),
+        "completed": checklist_payload.get("completed", 0),
+        "total": checklist_payload.get("total", 18),
+        "tasks": compact_tasks,
+    }
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.patch(
+                f"https://api.github.com/gists/{GITHUB_GIST_ID}",
+                headers=_gist_headers(),
+                json={"files": {_gist_filename: {"content": json.dumps(body_obj, indent=2)}}},
+            )
+            if resp.status_code == 200:
+                _checklist_cloud_status = "github-gist"
+                return True
+            _checklist_cloud_status = f"gist-error-{resp.status_code}"
+            return False
+    except Exception:
+        _checklist_cloud_status = "gist-unreachable"
+        return False
+
+
+# ---------------------------------------------------------------------------
 # Helpers: Normalization, Timezone, Auth, Audit Logging
 # ---------------------------------------------------------------------------
 def normalize_name(text: str) -> str:
@@ -311,18 +416,30 @@ def log_audit(
 
 
 def verify_store_token(authorization: Optional[str] = Header(default=None)) -> str:
+    """NFR-01: Authenticated Bearer token access with copy-paste sanitization."""
     if not authorization or not authorization.lower().startswith("bearer "):
         log_audit(f"AUTH-{uuid.uuid4().hex[:8]}", "UNAUTHORIZED", 401, 0.0, "Missing Bearer token")
         raise HTTPException(status_code=401, detail="Missing or invalid Authorization Bearer token.")
 
-    token = authorization.split(" ", 1)[1].strip()
+    token = _clean_secret(authorization.split(" ", 1)[1])
+    if not token:
+        log_audit(f"AUTH-{uuid.uuid4().hex[:8]}", "UNAUTHORIZED", 401, 0.0, "Empty Bearer token")
+        raise HTTPException(status_code=401, detail="Store API Token cannot be empty.")
+
+    allowed_tokens = set()
     if STORE_API_TOKEN:
-        if token != STORE_API_TOKEN:
+        allowed_tokens.add(STORE_API_TOKEN)
+    if DEMO_MODE:
+        # In Cloud Demo Mode, accept both the SnapDeploy STORE_API_TOKEN env var and the branch fallback token
+        allowed_tokens.add("angels-pizza-00123")
+
+    if allowed_tokens:
+        if token not in allowed_tokens:
             log_audit(f"AUTH-{uuid.uuid4().hex[:8]}", "UNAUTHORIZED", 401, 0.0, "Invalid store API token")
-            raise HTTPException(status_code=401, detail="Invalid Store API Token.")
-    elif DEMO_MODE:
-        if not token:
-            raise HTTPException(status_code=401, detail="Enter any non-empty demo token.")
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid Store API Token. Copy the exact token from the STORE TOKEN tab in your team Google Doc.",
+            )
     else:
         raise HTTPException(
             status_code=500,
@@ -367,6 +484,7 @@ def build_checklist_payload(conn: sqlite3.Connection) -> Dict[str, Any]:
             by_member[mc]["completed"] += 1
 
     return {
+        "persistence_mode": _checklist_cloud_status,
         "total": total,
         "completed": completed,
         "percent": percent,
@@ -571,6 +689,8 @@ async def realtime_sync_worker() -> None:
         try:
             await perform_product_sync(trigger_source="Realtime-Worker")
             await refresh_live_odoo_order_states()
+            if GITHUB_GIST_ID and GITHUB_TOKEN:
+                await pull_checklist_from_gist()
             _realtime_state["sync_cycles"] += 1
         except Exception as exc:
             _realtime_state["last_sync_status"] = "Waiting for Odoo 19"
@@ -580,6 +700,8 @@ async def realtime_sync_worker() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if GITHUB_GIST_ID and GITHUB_TOKEN:
+        await pull_checklist_from_gist()
     task = asyncio.create_task(realtime_sync_worker())
     try:
         yield
@@ -589,7 +711,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Angel's Pizza Integration Hub (INT-01 / INT-04)",
-    version="1.2.1",
+    version="1.3.1",
     description="Real-time hub-and-spoke FastAPI middleware bridging Micro Technologies POS to Odoo 19 ERP.",
     lifespan=lifespan,
 )
@@ -629,8 +751,12 @@ class OdooWebhookIn(BaseModel):
     record_id: Optional[int] = None
 
 
+class ChecklistRestoreIn(BaseModel):
+    tasks: Dict[str, Any]
+
+
 # ---------------------------------------------------------------------------
-# Core Mapping & Sales Processing (DB Connections Closed Before Network Awaits)
+# Core Mapping & Sales Processing
 # ---------------------------------------------------------------------------
 def lookup_product(conn: sqlite3.Connection, raw_name: str) -> Optional[sqlite3.Row]:
     norm = normalize_name(raw_name)
@@ -670,7 +796,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
     start = time.perf_counter()
     corr_id = f"CORR-{uuid.uuid4().hex[:8].upper()}"
 
-    # 1. Strict Validation (TC-03) -> HTTP 400
     missing = []
     if not payload.branch_code:
         missing.append("branch_code")
@@ -698,7 +823,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
     idem_key = f"{payload.branch_code.strip()}-{payload.or_no.strip()}"
     corr_id = idem_key
 
-    # Check if product cache is empty (close DB immediately after check)
     conn = get_db()
     prod_count = conn.execute("SELECT COUNT(*) AS c FROM products").fetchone()["c"]
     conn.close()
@@ -709,7 +833,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         except Exception:
             pass
 
-    # 2. Idempotency Check + Mapping (open DB, finish reads/writes, close DB BEFORE calling Odoo)
     conn = get_db()
     existing_row = conn.execute(
         "SELECT * FROM sales_ledger WHERE idempotency_key = ?", (idem_key,)
@@ -786,7 +909,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
             "message": err,
         }
 
-    # 3. Post or Update in Odoo 19 (zero SQLite locks held during network calls)
     odoo_state = "sale" if AUTO_CONFIRM_ORDERS else "draft"
     delivery_state = "ready"
     try:
@@ -881,7 +1003,6 @@ async def process_sale(payload: SalePayloadIn, from_dlq: bool = False) -> Dict[s
         log_audit(corr_id, "ERP_ERROR", 502, elapsed, str(exc))
         raise HTTPException(status_code=502, detail=str(exc))
 
-    # 4. Save Result to Sales Ledger
     elapsed = (time.perf_counter() - start) * 1000
     ts_now = now_ph_iso()
     conn = get_db()
@@ -963,6 +1084,12 @@ async def serve_dashboard() -> FileResponse:
     return FileResponse(BASE_DIR / "dashboard.html")
 
 
+@app.post("/api/verify-token", tags=["System & Monitoring"])
+async def verify_token_endpoint(_: str = Depends(verify_store_token)) -> Dict[str, Any]:
+    """Verify whether the provided Store API Token is accepted by the Hub."""
+    return {"valid": True, "demo_mode": DEMO_MODE, "message": "Store API Token verified."}
+
+
 @app.get("/api/health", tags=["System & Monitoring"])
 async def health_check() -> Dict[str, Any]:
     odoo_ok = False
@@ -980,8 +1107,9 @@ async def health_check() -> Dict[str, Any]:
         "hub_online": True,
         "odoo_online": odoo_ok,
         "demo_mode": DEMO_MODE,
+        "checklist_persistence": _checklist_cloud_status,
         "odoo_url": ODOO_BROWSER_URL,
-        "odoo_db": ODOO_DB,
+        "odoo_db": "Simulated-Cloud-ERP" if DEMO_MODE else ODOO_DB,
         "realtime": _realtime_state,
         "timestamp": now_ph_iso(),
     }
@@ -1125,6 +1253,31 @@ async def toggle_checklist_task(task_id: str) -> Dict[str, Any]:
     conn.commit()
     data = build_checklist_payload(conn)
     conn.close()
+
+    if GITHUB_GIST_ID and GITHUB_TOKEN:
+        await push_checklist_to_gist(data)
+        data["persistence_mode"] = _checklist_cloud_status
+
+    return data
+
+
+@app.post("/api/checklist/restore", tags=["Team Task Hub (No Login)"])
+async def restore_checklist_tasks(body: ChecklistRestoreIn) -> Dict[str, Any]:
+    conn = get_db()
+    for tid, state in (body.tasks or {}).items():
+        if isinstance(state, dict) and state.get("completed"):
+            conn.execute(
+                "UPDATE team_checklist SET completed = 1, updated_at = ? WHERE id = ? AND completed = 0",
+                (str(state.get("updated_at") or now_ph_iso()), tid),
+            )
+    conn.commit()
+    data = build_checklist_payload(conn)
+    conn.close()
+
+    if GITHUB_GIST_ID and GITHUB_TOKEN:
+        await push_checklist_to_gist(data)
+        data["persistence_mode"] = _checklist_cloud_status
+
     return data
 
 
@@ -1154,7 +1307,7 @@ async def dashboard_data() -> Dict[str, Any]:
     return {
         "demo_mode": DEMO_MODE,
         "odoo_url": ODOO_BROWSER_URL,
-        "odoo_db": ODOO_DB,
+        "odoo_db": "Simulated-Cloud-ERP" if DEMO_MODE else ODOO_DB,
         "realtime": _realtime_state,
         "kpis": {
             "posted_sales": len(sales),

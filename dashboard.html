@@ -228,12 +228,21 @@
       flex-wrap: wrap;
       margin-bottom: 8px;
     }
-    .progress-title { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .progress-title { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .live-tag {
       font-size: 10px;
       font-weight: 800;
       background: var(--ok-bg);
       color: var(--ok);
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .warn-tag {
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--warn-bg);
+      color: var(--warn);
       padding: 2px 7px;
       border-radius: 999px;
       text-transform: uppercase;
@@ -414,6 +423,16 @@
     .visual-card h4 { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
     .visual-card p { font-size: 12px; color: var(--text-muted); }
 
+    .persist-notice {
+      font-size: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .persist-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86EFAC; }
+    .persist-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #FDE68A; }
+
     .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .filter-pill {
       border: 1px solid var(--border);
@@ -475,15 +494,25 @@
       width: 100%;
     }
     .modal h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
-    .modal p { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+    .modal p { font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; }
     .modal input {
       width: 100%;
       padding: 10px 12px;
       border: 1.5px solid #D4D4D8;
       border-radius: 8px;
       font-size: 13px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
+    .modal-msg {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .modal-msg.err { display: block; background: var(--err-bg); color: var(--err); }
+    .modal-msg.ok { display: block; background: var(--ok-bg); color: var(--ok); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
     @media (max-width: 860px) {
@@ -567,7 +596,7 @@
           <div class="progress-head">
             <div class="progress-title">
               <span>Finals Team Progress (M1–M6)</span>
-              <span class="live-tag">Live Sync</span>
+              <span class="live-tag" id="dashPersistTag">Live Sync</span>
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               <strong id="dashProgText" style="font-size:13px;">0 / 18 Tasks (0%)</strong>
@@ -601,7 +630,6 @@
           <pre class="output-box" id="posOutput">Ready. Click "Set Store Token" first, then send a sale or run TC-01.</pre>
         </div>
 
-        <!-- REAL-TIME ODOO 19 ORDER & KIT-BOM STREAM -->
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
             <h2>Live Odoo 19 Order &amp; Kit-BOM Stream (Real-Time)</h2>
@@ -726,7 +754,7 @@
 
         <div class="card">
           <h2>Synced Odoo 19 Product Master (FR-02)</h2>
-          <p class="sub">Automatically synced every 10s (and on-demand) from Odoo 19 via JSON-2 API.</p>
+          <p class="sub">Automatically synced every 15s (and on-demand) from Odoo 19 via JSON-2 API.</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Odoo ID</th><th>Product Name</th><th>Internal Ref</th><th>List Price</th><th>Synced At</th></tr></thead>
@@ -900,6 +928,10 @@
             <strong id="chkSummaryText" style="font-size:14px;">0 / 18 Completed (0%)</strong>
           </div>
 
+          <div class="persist-notice persist-warn" id="persistBanner">
+            Checking cloud persistence status...
+          </div>
+
           <div class="progress-track" style="margin-bottom:14px;">
             <div class="progress-fill" id="chkProgFill"></div>
           </div>
@@ -922,27 +954,39 @@
     </main>
   </div>
 
-  <!-- Store Token Modal -->
+  <!-- Store Token Modal (Verifies directly with backend) -->
   <div class="modal-backdrop" id="tokenModal">
     <div class="modal">
       <h3>Branch 00123 Store Token</h3>
-      <p>Paste <code>STORE_API_TOKEN</code> from your <code>.env</code> file (or team secret). Kept only in browser session memory (NFR-01).</p>
-      <input type="password" id="tokenInput" placeholder="Enter STORE_API_TOKEN from .env" />
+      <p>Paste <code>STORE_API_TOKEN</code> from the <strong>STORE TOKEN</strong> tab in your team Google Doc (or <code>.env</code>). Kept only in browser session memory (NFR-01).</p>
+      <input type="text" id="tokenInput" placeholder="Paste STORE_API_TOKEN here" onkeydown="if(event.key==='Enter') saveToken()" />
+      <div class="modal-msg" id="tokenModalMsg"></div>
       <div class="modal-actions">
         <button class="btn" onclick="closeTokenModal()">Cancel</button>
-        <button class="btn btn-dark" onclick="saveToken()">Unlock Session</button>
+        <button class="btn btn-dark" id="btnSaveToken" onclick="saveToken()">Verify &amp; Unlock</button>
       </div>
     </div>
   </div>
 
   <script>
     let cachedProducts = [];
-    let cachedChecklist = { total: 0, completed: 0, percent: 0, by_member: [], tasks: [] };
+    let cachedSales = [];
+    let cachedChecklist = { total: 0, completed: 0, percent: 0, persistence_mode: "ephemeral-local", by_member: [], tasks: [] };
     let checklistFilter = "ALL";
     let isDemoMode = false;
+    let didAttemptRestore = false;
+
+    function cleanTokenStr(raw) {
+      let val = (raw || "").replace(/[\u200B-\u200D\uFEFF\u00A0\r\n]/g, "").trim();
+      val = val.replace(/^["']+|["']+$/g, "").trim();
+      if (val.toLowerCase().startsWith("bearer ")) {
+        val = val.slice(7).trim();
+      }
+      return val;
+    }
 
     function getToken() {
-      return sessionStorage.getItem("ap_store_token") || "";
+      return cleanTokenStr(sessionStorage.getItem("ap_store_token") || "");
     }
 
     function updateTokenBtn() {
@@ -952,19 +996,62 @@
 
     function openTokenModal() {
       document.getElementById("tokenInput").value = getToken();
+      const msg = document.getElementById("tokenModalMsg");
+      msg.className = "modal-msg";
+      msg.textContent = "";
       document.getElementById("tokenModal").classList.add("open");
+      setTimeout(() => document.getElementById("tokenInput").focus(), 50);
     }
 
     function closeTokenModal() {
       document.getElementById("tokenModal").classList.remove("open");
     }
 
-    function saveToken() {
-      const val = document.getElementById("tokenInput").value.trim();
-      if (val) sessionStorage.setItem("ap_store_token", val);
-      else sessionStorage.removeItem("ap_store_token");
-      updateTokenBtn();
-      closeTokenModal();
+    async function saveToken() {
+      const val = cleanTokenStr(document.getElementById("tokenInput").value);
+      const msg = document.getElementById("tokenModalMsg");
+      const btn = document.getElementById("btnSaveToken");
+
+      if (!val) {
+        sessionStorage.removeItem("ap_store_token");
+        updateTokenBtn();
+        closeTokenModal();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      msg.className = "modal-msg";
+      msg.textContent = "";
+
+      try {
+        const res = await fetch("/api/verify-token", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + val
+          }
+        });
+        const data = await res.json();
+        if (res.ok && data.valid) {
+          sessionStorage.setItem("ap_store_token", val);
+          updateTokenBtn();
+          msg.className = "modal-msg ok";
+          msg.textContent = "✓ Token verified and unlocked!";
+          setTimeout(() => closeTokenModal(), 450);
+        } else {
+          sessionStorage.removeItem("ap_store_token");
+          updateTokenBtn();
+          msg.className = "modal-msg err";
+          msg.textContent = "✗ " + (data.detail || "Invalid Store API Token.");
+        }
+      } catch (e) {
+        msg.className = "modal-msg err";
+        msg.textContent = "✗ Connection error: " + e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Verify & Unlock";
+      }
     }
 
     function switchTab(btn) {
@@ -1101,24 +1188,39 @@
         ]
       };
 
-      let payload = baseCombo;
-      if (tcId === "TC-02") {
-        payload = { ...baseCombo, tender_type: "GCASH", update_existing: true };
-      } else if (tcId === "TC-03") {
-        payload = { branch_code: "00123", cashier: "Cashier-01" };
-      } else if (tcId === "TC-04") {
-        payload = { ...baseCombo };
-      } else if (tcId === "TC-05") {
-        payload = {
-          ...baseCombo,
-          or_no: "001-00-00099905",
-          txn_no: "TXN-OUTAGE-005",
-          simulate_outage: true
-        };
-      }
-
       out.textContent = `Executing ${tcId}...`;
       try {
+        // Auto-seed TC-01 first if TC-02 or TC-04 is clicked on a fresh container
+        const hasBaseOrder = cachedSales.some(s => s.idempotency_key === "00123-001-00-00012199");
+        if ((tcId === "TC-02" || tcId === "TC-04") && !hasBaseOrder) {
+          const seedRes = await fetch("/v1/sales", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify(baseCombo)
+          });
+          if (!seedRes.ok) {
+            const errData = await seedRes.json();
+            out.textContent = `[${tcId}] HTTP ${seedRes.status}\n` + JSON.stringify(errData, null, 2);
+            return;
+          }
+        }
+
+        let payload = baseCombo;
+        if (tcId === "TC-02") {
+          payload = { ...baseCombo, tender_type: "GCASH", update_existing: true };
+        } else if (tcId === "TC-03") {
+          payload = { branch_code: "00123", cashier: "Cashier-01" };
+        } else if (tcId === "TC-04") {
+          payload = { ...baseCombo };
+        } else if (tcId === "TC-05") {
+          payload = {
+            ...baseCombo,
+            or_no: "001-00-00099905",
+            txn_no: "TXN-OUTAGE-005",
+            simulate_outage: true
+          };
+        }
+
         const res = await fetch("/v1/sales", {
           method: "POST",
           headers: authHeaders(),
@@ -1136,7 +1238,8 @@
       try {
         const res = await fetch(`/api/dlq/${id}/replay`, { method: "POST", headers: authHeaders() });
         const data = await res.json();
-        alert(`Replay HTTP ${res.status}: ${data.status || data.detail}`);
+        const msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        alert(`Replay HTTP ${res.status}: ${data.status || msg}`);
         await refreshAll();
       } catch (e) {
         alert("Replay Error: " + e.message);
@@ -1153,11 +1256,48 @@
           body: JSON.stringify({ odoo_product_id: Number(sel.value) })
         });
         const data = await res.json();
-        alert(`Map HTTP ${res.status}: ${data.mapped_to || data.detail}`);
+        const msg = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        alert(`Map HTTP ${res.status}: ${data.mapped_to || msg}`);
         await refreshAll();
       } catch (e) {
         alert("Map Error: " + e.message);
       }
+    }
+
+    function saveLocalChecklistBackup(c) {
+      try {
+        const map = {};
+        (c.tasks || []).forEach(t => {
+          map[t.id] = { completed: !!t.completed, updated_at: t.updated_at || "" };
+        });
+        localStorage.setItem("pizzolar_checklist_backup", JSON.stringify(map));
+      } catch {}
+    }
+
+    async function maybeRestoreFromLocalBackup(c) {
+      if (didAttemptRestore) return;
+      didAttemptRestore = true;
+      if ((c.completed || 0) > 0) {
+        saveLocalChecklistBackup(c);
+        return;
+      }
+      try {
+        const raw = localStorage.getItem("pizzolar_checklist_backup");
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        const hasChecked = Object.values(saved).some(v => v && v.completed);
+        if (!hasChecked) return;
+
+        const res = await fetch("/api/checklist/restore", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tasks: saved })
+        });
+        if (res.ok) {
+          cachedChecklist = await res.json();
+          renderChecklist();
+        }
+      } catch {}
     }
 
     function setChecklistFilter(filter, btn) {
@@ -1172,6 +1312,7 @@
         const res = await fetch(`/api/checklist/${encodeURIComponent(taskId)}/toggle`, { method: "POST" });
         if (res.ok) {
           cachedChecklist = await res.json();
+          saveLocalChecklistBackup(cachedChecklist);
           renderChecklist();
         }
       } catch (e) {
@@ -1182,12 +1323,27 @@
     function renderChecklist() {
       const c = cachedChecklist;
       const pct = c.percent || 0;
+      const mode = c.persistence_mode || "ephemeral-local";
 
       document.getElementById("badgeChecklist").textContent = pct + "%";
       document.getElementById("dashProgText").textContent = `${c.completed} / ${c.total} Tasks (${pct}%)`;
       document.getElementById("dashProgFill").style.width = pct + "%";
       document.getElementById("chkSummaryText").textContent = `${c.completed} / ${c.total} Completed (${pct}%)`;
       document.getElementById("chkProgFill").style.width = pct + "%";
+
+      const dashTag = document.getElementById("dashPersistTag");
+      const banner = document.getElementById("persistBanner");
+      if (mode === "github-gist") {
+        dashTag.className = "live-tag";
+        dashTag.textContent = "Cloud Saved · Live Sync";
+        banner.className = "persist-notice persist-ok";
+        banner.textContent = "Permanent Cloud Storage Active (GitHub Gist) — All checkmarks are saved permanently and survive container sleeps and redeploys.";
+      } else {
+        dashTag.className = "warn-tag";
+        dashTag.textContent = "Live Sync (Local Backup)";
+        banner.className = "persist-notice persist-warn";
+        banner.textContent = "Container Disk Mode — Set GITHUB_GIST_ID & GITHUB_TOKEN in SnapDeploy Env Vars so checkmarks sync across all 6 teammates even after container sleep.";
+      }
 
       const miniRow = document.getElementById("dashMemberPills");
       miniRow.innerHTML = (c.by_member || []).map(m => {
@@ -1260,8 +1416,11 @@
         const res = await fetch("/api/dashboard-data");
         const d = await res.json();
         cachedProducts = d.products || [];
+        cachedSales = d.sales || [];
         if (d.checklist) {
           cachedChecklist = d.checklist;
+          await maybeRestoreFromLocalBackup(cachedChecklist);
+          if ((cachedChecklist.completed || 0) > 0) saveLocalChecklistBackup(cachedChecklist);
           renderChecklist();
         }
 
@@ -1277,11 +1436,9 @@
         document.getElementById("recVar").textContent = "PHP " + Number(d.reconciliation.variance).toFixed(2);
         document.getElementById("recStatus").textContent = d.reconciliation.status;
 
-        // Live Odoo 19 Order & Kit-BOM Stream
         const loBody = document.getElementById("tblLiveOrders");
-        const salesList = d.sales || [];
-        loBody.innerHTML = salesList.length
-          ? salesList.map(s => {
+        loBody.innerHTML = cachedSales.length
+          ? cachedSales.map(s => {
               const oState = (s.odoo_state || "sale").toUpperCase();
               const dState = (s.delivery_state || "ready").toUpperCase();
               const dPill = dState === "DONE" ? "pill-ok" : "pill-info";
@@ -1353,7 +1510,6 @@
     updateTokenBtn();
     loadPreset("combo");
     refreshAll();
-    // Real-time sync every 3 seconds across checklist, live Odoo orders, and KPIs
     setInterval(refreshAll, 3000);
   </script>
 </body>
